@@ -68,6 +68,9 @@ backup*.sql
 # 업로드 파일 (아바타 등, src/lib/uploads.ts)
 /uploads
 
+# 다시 만들 수 있는 생성 결과 (발표 HTML 등)
+/output/
+
 # 운영 반영 작업용 임시 스크립트·영수증 (커밋하지 않음)
 .knowledge-deploy/
 __pycache__/
