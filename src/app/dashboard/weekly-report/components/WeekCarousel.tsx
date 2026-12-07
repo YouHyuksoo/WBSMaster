@@ -2,19 +2,19 @@
  * @file src/app/dashboard/weekly-report/components/WeekCarousel.tsx
  * @description
  * 주간 선택 캐로셀 컴포넌트입니다.
- * 프로젝트 시작일 기반으로 5개의 주차를 카드 형태로 표시합니다.
+ * 프로젝트 시작일 기반으로 선택한 주차와 앞뒤 2주를 카드 형태로 표시합니다.
  * 스타일은 globals.css의 .week-carousel 클래스를 사용합니다.
  *
  * 초보자 가이드:
  * 1. **현재 주차 기반 렌더링**: currentWeekInfo를 기반으로 전후 주차 계산
- * 2. **캐로셀 이동**: prev/next 버튼으로 주차 리스트 스크롤
+ * 2. **좌우 화살표**: 바로 앞 · 다음 주차를 선택한다 (카드 목록만 밀지 않는다. 회귀: 화살표를 눌러도 보고서가 그대로라 헷갈렸다)
  * 3. **주차 선택**: 개별 주차 카드 클릭으로 선택
  * 4. **프로젝트 시작일 필수**: projectStartDate가 없으면 렌더링 안 됨
  */
 
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import { Icon } from "@/components/ui";
 import {
   getProjectWeekDateRange,
@@ -52,7 +52,7 @@ interface WeekCarouselProps {
 
 /**
  * 주간 선택 캐로셀 컴포넌트
- * 5개의 주차를 카드 형태로 표시하고, 좌우 화살표로 스크롤합니다.
+ * 선택한 주차를 가운데 두고 앞뒤 2주를 카드로 표시하며, 좌우 화살표로 한 주씩 넘깁니다.
  */
 export function WeekCarousel({
   currentWeekInfo,
@@ -61,9 +61,6 @@ export function WeekCarousel({
   onWeekChange,
   onGoToCurrentWeek,
 }: WeekCarouselProps) {
-  // 캐로셀 스크롤 위치
-  const [carouselOffset, setCarouselOffset] = useState(0);
-
   /** 주차별 제출 상태 조회 */
   const getWeekStatus = (weekNum: number) => {
     const found = weekSubmitStatuses.find((s) => s.weekNumber === weekNum);
@@ -77,7 +74,7 @@ export function WeekCarousel({
     if (!projectStartDate) return [];
     const weeks = [];
     for (let i = -2; i <= 2; i++) {
-      const weekNum = currentWeekInfo.week + carouselOffset + i;
+      const weekNum = currentWeekInfo.week + i;
       if (weekNum < 1) continue;
 
       const { start, end } = getProjectWeekDateRange(projectStartDate, weekNum);
@@ -87,43 +84,21 @@ export function WeekCarousel({
         year: currentWeekInfo.year,
         start,
         end,
-        isSelected: weekNum === currentWeekInfo.week && carouselOffset === 0,
+        isSelected: i === 0,
       });
     }
     return weeks;
-  }, [currentWeekInfo, projectStartDate, carouselOffset]);
+  }, [currentWeekInfo, projectStartDate]);
 
   // 훅(useMemo)을 모두 부른 뒤에 돌아간다 (앞에서 돌아가면 훅 순서가 깨진다)
   if (!projectStartDate) {
     return null;
   }
 
-  /** 주차 선택 핸들러 */
-  const handleSelectWeek = (week: (typeof carouselWeeks)[0]) => {
-    const { start, end } = getProjectWeekDateRange(projectStartDate, week.week);
-    onWeekChange({
-      year: week.year,
-      week: week.week,
-      weekStart: start,
-      weekEnd: end,
-    });
-    setCarouselOffset(0);
-  };
-
-  /** 캐로셀 이전 버튼 핸들러 */
-  const handlePrevCarousel = () => {
-    setCarouselOffset((prev) => Math.max(prev - 1, -currentWeekInfo.week + 1));
-  };
-
-  /** 캐로셀 다음 버튼 핸들러 */
-  const handleNextCarousel = () => {
-    setCarouselOffset((prev) => prev + 1);
-  };
-
-  /** 오늘 버튼 핸들러 - carouselOffset 초기화 후 이동 */
-  const handleGoToToday = () => {
-    setCarouselOffset(0);
-    onGoToCurrentWeek();
+  /** 주차 선택 (카드 클릭 · 좌우 화살표 공통) */
+  const selectWeek = (week: number) => {
+    const { start, end } = getProjectWeekDateRange(projectStartDate, week);
+    onWeekChange({ year: currentWeekInfo.year, week, weekStart: start, weekEnd: end });
   };
 
   return (
@@ -139,7 +114,7 @@ export function WeekCarousel({
           </div>
         </div>
         <button
-          onClick={handleGoToToday}
+          onClick={onGoToCurrentWeek}
           className="week-carousel__today-btn"
         >
           <Icon name="today" size="sm" />
@@ -151,8 +126,11 @@ export function WeekCarousel({
       <div className="week-carousel__wrapper">
         {/* 이전 버튼 */}
         <button
-          onClick={handlePrevCarousel}
-          disabled={currentWeekInfo.week + carouselOffset <= 1}
+          type="button"
+          aria-label="이전 주차"
+          title="이전 주차"
+          onClick={() => selectWeek(currentWeekInfo.week - 1)}
+          disabled={currentWeekInfo.week <= 1}
           className="week-carousel__nav-btn"
         >
           <Icon name="chevron_left" size="sm" />
@@ -165,7 +143,8 @@ export function WeekCarousel({
             return (
               <button
                 key={`${week.year}-w${week.week}`}
-                onClick={() => handleSelectWeek(week)}
+                aria-current={week.isSelected ? "date" : undefined}
+                onClick={() => selectWeek(week.week)}
                 className={`week-carousel__card ${
                   week.isSelected ? "week-carousel__card--selected" : ""
                 }`}
@@ -190,7 +169,10 @@ export function WeekCarousel({
 
         {/* 다음 버튼 */}
         <button
-          onClick={handleNextCarousel}
+          type="button"
+          aria-label="다음 주차"
+          title="다음 주차"
+          onClick={() => selectWeek(currentWeekInfo.week + 1)}
           className="week-carousel__nav-btn"
         >
           <Icon name="chevron_right" size="sm" />
