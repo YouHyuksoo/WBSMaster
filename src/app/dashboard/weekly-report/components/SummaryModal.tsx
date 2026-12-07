@@ -23,7 +23,7 @@ import {
   useCurrentUser,
 } from "@/hooks";
 import { useProject } from "@/contexts";
-import { getProjectWeekDateRange, formatShortDate } from "../constants";
+import { getProjectWeekDateRange, formatResultState, formatShortDate, getResultState } from "../constants";
 
 interface SummaryModalProps {
   /** 모달 열림 상태 */
@@ -280,17 +280,17 @@ export function SummaryModal({
                                   <li key={idx} className="flex items-start gap-2">
                                     <span
                                       className={`mt-1 ${
-                                        item.isCompleted
+                                        getResultState(item) === "COMPLETED"
                                           ? "text-success"
-                                          : "text-warning"
+                                          : "text-info"
                                       }`}
                                     >
-                                      {item.isCompleted ? "✓" : "○"}
+                                      {getResultState(item) === "COMPLETED" ? "✓" : "○"}
                                     </span>
                                     <span>
                                       [{item.category}] {item.title}
                                       <span className="text-text-secondary ml-1">
-                                        ({item.progress}%)
+                                        ({formatResultState(item)})
                                       </span>
                                     </span>
                                   </li>

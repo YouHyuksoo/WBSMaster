@@ -11,7 +11,7 @@
  */
 
 import type { ReportItemType, WorkCategory } from "@prisma/client";
-import { getProjectWeekDateRange, getProjectWeekInfo } from "@/app/dashboard/weekly-report/constants";
+import { formatResultState, getProjectWeekDateRange, getProjectWeekInfo } from "@/app/dashboard/weekly-report/constants";
 import { obj } from "./args";
 import { PENDING_ACTION_TTL_MS } from "./proposals";
 import type { ChatTool, ProposalOp, ToolContext, ToolResult } from "./types";
@@ -160,7 +160,7 @@ export const listWeeklyReportTool: ChatTool<WeekOnly> = {
     if (!report) return { kind: "data", summary: `${weekLabel(w)} 내 주간보고가 아직 없습니다. 항목을 등록하면 함께 만들어집니다.`, rows: [] };
     const rows = report.items.map((i) => ({
       구분: ITEM_TYPE[i.type as ReportItemType] ?? i.type, 제목: i.title, 분류: WORK_CATEGORY[i.category as WorkCategory] ?? i.category,
-      진행률: i.progress, 완료: i.isCompleted ? "예" : "", 목표일: i.targetDate ? i.targetDate.toISOString().slice(0, 10) : "",
+      상태: i.type === "PREVIOUS_RESULT" ? formatResultState(i) : "예정", 목표일: i.targetDate ? i.targetDate.toISOString().slice(0, 10) : "",
     }));
     return { kind: "data", summary: `${weekLabel(w)} 내 주간보고 (${report.status === "SUBMITTED" ? "제출 완료" : "작성 중"}) 항목 ${rows.length}건`, rows };
   },

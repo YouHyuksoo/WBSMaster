@@ -7,7 +7,7 @@
  * 초보자 가이드:
  * 1. **카테고리 표시**: 업무 구분을 컬러 태그로 표시
  * 2. **추가 업무 태그**: 계획에 없던 추가 업무 표시
- * 3. **진행률/완료 상태**: 전주 실적의 경우 진행률과 완료 상태 표시
+ * 3. **상태 칩**: 전주 실적은 진행중(진행률) · 완료로 표시하고, 누르면 진행중 ↔ 완료를 바꾼다 (미착수 없음)
  * 4. **편집/삭제**: 클릭으로 편집, 휴지통 아이콘으로 삭제
  */
 
@@ -16,7 +16,7 @@
 import React, { useState } from "react";
 import { Icon, ConfirmModal } from "@/components/ui";
 import { WeeklyReportItem } from "@/lib/api";
-import { getCategoryInfo, formatShortDate } from "../constants";
+import { getCategoryInfo, formatResultState, formatShortDate, getResultState, RESULT_STATE_MAP } from "../constants";
 
 interface ReportItemRowProps {
   /** 항목 데이터 */
@@ -47,6 +47,15 @@ export function ReportItemRow({
 }: ReportItemRowProps) {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const state = getResultState(item);
+  const stateChip = `inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap ${RESULT_STATE_MAP[state].color}`;
+  const stateContent = (
+    <>
+      <Icon name={RESULT_STATE_MAP[state].icon} size="xs" />
+      {formatResultState(item)}
+    </>
+  );
+
   return (
     <div
       className={`px-4 py-3 transition-colors ${readOnly ? "" : "hover:bg-muted/50 cursor-pointer group"}`}
@@ -94,33 +103,21 @@ export function ReportItemRow({
         {/* 우측: 진행률 + 완료 + 삭제 */}
         <div className="flex items-center gap-3 flex-shrink-0">
           {showProgress && (
-            <>
-              <span className="text-sm font-medium text-foreground w-10 text-right">
-                {item.progress}%
-              </span>
-              {!readOnly && onToggleComplete ? (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onToggleComplete(!item.isCompleted);
-                  }}
-                  className="p-0.5 rounded hover:bg-muted transition-colors"
-                  title={item.isCompleted ? "완료 해제" : "완료 처리"}
-                >
-                  {item.isCompleted ? (
-                    <Icon name="check_circle" className="text-emerald-500" size="sm" />
-                  ) : (
-                    <Icon name="radio_button_unchecked" className="text-muted-foreground hover:text-emerald-400" size="sm" />
-                  )}
-                </button>
-              ) : (
-                item.isCompleted ? (
-                  <Icon name="check_circle" className="text-emerald-500" size="sm" />
-                ) : (
-                  <Icon name="radio_button_unchecked" className="text-muted-foreground" size="sm" />
-                )
-              )}
-            </>
+            !readOnly && onToggleComplete ? (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleComplete(state !== "COMPLETED");
+                }}
+                className={`${stateChip} hover:opacity-80 transition-opacity`}
+                title={state === "COMPLETED" ? "진행중으로 바꾸기" : "완료로 바꾸기"}
+              >
+                {stateContent}
+              </button>
+            ) : (
+              <span className={stateChip}>{stateContent}</span>
+            )
           )}
           {!readOnly && (
             <button

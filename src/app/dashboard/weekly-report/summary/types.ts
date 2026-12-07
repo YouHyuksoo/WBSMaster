@@ -8,6 +8,8 @@
  * 2. **SummaryTableProps**: 테이블 컴포넌트 props
  */
 
+import { getResultState } from "../constants";
+
 /** 분류 카테고리 (취합용) */
 export type SummaryCategory =
   | "MES_DEVELOPMENT"  // MES 개발
@@ -20,7 +22,7 @@ export type SummaryCategory =
 
 /** 취합 항목 상태 */
 export type SummaryItemStatus =
-  | "NOT_STARTED"   // 미착수
+  | "PLANNED"       // 예정 (실시예정)
   | "IN_PROGRESS"   // 진행중
   | "COMPLETED"     // 완료
   | "DELAYED"       // 지연
@@ -89,8 +91,8 @@ export const SUMMARY_STATUS_CONFIG: Record<SummaryItemStatus, {
   bgColor: string;
   icon: string;
 }> = {
-  NOT_STARTED: {
-    label: "미착수",
+  PLANNED: {
+    label: "예정",
     color: "text-slate-600 dark:text-slate-400",
     bgColor: "bg-slate-100 dark:bg-slate-800",
     icon: "pending",
@@ -136,12 +138,10 @@ export function mapWorkCategoryToSummary(category: string): SummaryCategory {
   return mapping[category] || "OTHER";
 }
 
-/** 진척률/완료 상태를 SummaryItemStatus로 변환 */
+/** 추진실적의 완료 여부 · 진척률을 상태로 변환 (실적에는 미착수가 없다) */
 export function mapProgressToStatus(
   isCompleted: boolean,
   progress: number
 ): SummaryItemStatus {
-  if (isCompleted || progress >= 100) return "COMPLETED";
-  if (progress > 0) return "IN_PROGRESS";
-  return "NOT_STARTED";
+  return getResultState({ isCompleted, progress });
 }

@@ -81,7 +81,7 @@ export default function SummaryDetailPage({ params }: PageProps) {
           content: plan.title + (plan.description ? ` - ${plan.description}` : ""),
           assignee: member.memberName,
           schedule: plan.targetDate ? formatDate(plan.targetDate) : "-",
-          status: "NOT_STARTED", // 실시예정은 기본 미착수
+          status: "PLANNED",
         });
       });
     });

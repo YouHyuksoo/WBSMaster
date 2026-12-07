@@ -7,6 +7,7 @@
  * 1. **WORK_CATEGORIES**: 업무 카테고리 목록
  * 2. **REPORT_STATUS**: 보고서 상태
  * 3. **getWeekInfo**: ISO 주차 정보 계산 함수
+ * 4. **getResultState**: 전주 실적 상태 (진행중 · 완료, 미착수 없음)
  */
 
 import { WorkCategory, ReportStatus } from "@/lib/api";
@@ -28,6 +29,25 @@ export const REPORT_STATUS_MAP: Record<ReportStatus, { label: string; color: str
   DRAFT: { label: "작성 중", color: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-400" },
   SUBMITTED: { label: "제출 완료", color: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400" },
 };
+
+/** 전주 실적의 상태. 실적에 올린 업무는 이미 시작한 것이므로 "미착수"가 없다 (진행률 0 은 미입력으로 본다) */
+export type ResultState = "IN_PROGRESS" | "COMPLETED";
+
+export const RESULT_STATE_MAP: Record<ResultState, { label: string; icon: string; color: string }> = {
+  IN_PROGRESS: { label: "진행중", icon: "autorenew", color: "bg-blue-500/10 text-blue-600 dark:text-blue-400" },
+  COMPLETED: { label: "완료", icon: "check_circle", color: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" },
+};
+
+export function getResultState(item: { isCompleted: boolean; progress: number }): ResultState {
+  return item.isCompleted || item.progress >= 100 ? "COMPLETED" : "IN_PROGRESS";
+}
+
+/** "완료" · "진행중 60%" · "진행중" (진행률 미입력) */
+export function formatResultState(item: { isCompleted: boolean; progress: number }): string {
+  const state = getResultState(item);
+  const { label } = RESULT_STATE_MAP[state];
+  return state === "IN_PROGRESS" && item.progress > 0 ? `${label} ${item.progress}%` : label;
+}
 
 /** 카테고리 값으로 정보 찾기 */
 export function getCategoryInfo(value: WorkCategory) {

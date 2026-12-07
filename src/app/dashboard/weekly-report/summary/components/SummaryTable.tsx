@@ -157,7 +157,7 @@ export function SummaryTable({ type, items, isLoading }: SummaryTableProps) {
                     <td className="px-3 py-2">
                       <div className="flex flex-col items-center gap-1">
                         <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium ${statusConfig.bgColor} ${statusConfig.color}`}
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium whitespace-nowrap ${statusConfig.bgColor} ${statusConfig.color}`}
                         >
                           <Icon name={statusConfig.icon} size="xs" />
                           {statusConfig.label}

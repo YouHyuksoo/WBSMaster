@@ -14,6 +14,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, assertProjectAccess } from "@/lib/auth";
 import { createLLMClient, resolveLLMConfig, LLMConfig } from "@/lib/llm";
+import { formatResultState } from "@/app/dashboard/weekly-report/constants";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -72,6 +73,7 @@ const SUMMARY_ANALYSIS_PROMPT = `당신은 프로젝트 관리 전문가입니�
 3. 구체적인 업무 제목을 언급하세요
 4. 객관적이고 건설적인 피드백을 제공하세요
 5. 300-500자 내외로 간결하게 정리하세요
+6. 전주 실적은 모두 이미 시작한 업무입니다. 상태는 "진행중" 또는 "완료"뿐이며, 진행률이 없는 "진행중"은 진행률을 적지 않은 것입니다. "미착수"나 "0%"라고 쓰지 마세요
 `;
 
 /**
@@ -134,7 +136,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     // LLM에 전달할 데이터 포맷팅
     const analysisData = memberSummaries.map((member) => {
       const prevResults = member.previousResults
-        .map((item) => `- [${item.category}] ${item.title} (진행률: ${item.progress}%, 완료: ${item.isCompleted ? "Y" : "N"})`)
+        .map((item) => `- [${item.category}] ${item.title} (상태: ${formatResultState(item)})`)
         .join("\n");
 
       const nextPlans = member.nextPlans

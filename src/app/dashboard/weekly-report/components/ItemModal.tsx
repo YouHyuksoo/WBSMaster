@@ -8,7 +8,7 @@
  * 1. **카테고리 선택**: 업무 구분 드롭다운
  * 2. **업무 내용**: 제목과 상세 설명 입력
  * 3. **목표일**: 날짜 선택
- * 4. **진행률/완료**: 전주 실적인 경우에만 표시
+ * 4. **상태/진행률**: 전주 실적인 경우에만 표시. 상태는 진행중 · 완료 둘뿐이고, 완료 = 진행률 100% 로 함께 움직인다
  * 5. **추가 업무 체크**: 계획에 없던 추가 업무 표시
  */
 
@@ -17,7 +17,7 @@
 import React, { useState, useEffect } from "react";
 import { Modal, Button } from "@/components/ui";
 import { WeeklyReportItem, WorkCategory } from "@/lib/api";
-import { WORK_CATEGORIES, formatDate } from "../constants";
+import { WORK_CATEGORIES, formatDate, getResultState, RESULT_STATE_MAP, type ResultState } from "../constants";
 import { ItemFormData } from "../types";
 
 interface ItemModalProps {
@@ -170,38 +170,54 @@ export function ItemModal({ isOpen, item, onClose, onSave }: ItemModalProps) {
         {/* 전주 실적인 경우에만 진행률/완료 표시 */}
         {isPreviousType && (
           <>
+            {/* 상태: 진행중 · 완료 */}
+            <fieldset>
+              <legend className="block text-sm font-medium text-foreground mb-1">상태</legend>
+              <div className="flex gap-2">
+                {(Object.keys(RESULT_STATE_MAP) as ResultState[]).map((state) => (
+                  <label
+                    key={state}
+                    className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-sm cursor-pointer focus-within:ring-2 focus-within:ring-primary ${
+                      getResultState(formData) === state ? "border-primary bg-primary/10 text-foreground" : "border-border text-muted-foreground"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="resultState"
+                      className="accent-primary"
+                      checked={getResultState(formData) === state}
+                      onChange={() =>
+                        setFormData({
+                          ...formData,
+                          isCompleted: state === "COMPLETED",
+                          progress: state === "COMPLETED" ? 100 : Math.min(formData.progress, 90),
+                        })
+                      }
+                    />
+                    {RESULT_STATE_MAP[state].label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
             {/* 진행률 */}
             <div>
-              <label className="block text-sm font-medium text-foreground mb-1">
-                진행률: {formData.progress}%
+              <label htmlFor="itemProgress" className="block text-sm font-medium text-foreground mb-1">
+                진행률: {formData.progress > 0 ? `${formData.progress}%` : "미입력"}
               </label>
               <input
+                id="itemProgress"
                 type="range"
                 min="0"
                 max="100"
                 step="10"
                 value={formData.progress}
-                onChange={(e) =>
-                  setFormData({ ...formData, progress: parseInt(e.target.value) })
-                }
+                onChange={(e) => {
+                  const progress = parseInt(e.target.value);
+                  setFormData({ ...formData, progress, isCompleted: progress >= 100 });
+                }}
                 className="w-full"
               />
-            </div>
-
-            {/* 완료 여부 */}
-            <div className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                id="isCompleted"
-                checked={formData.isCompleted}
-                onChange={(e) =>
-                  setFormData({ ...formData, isCompleted: e.target.checked })
-                }
-                className="rounded border-border"
-              />
-              <label htmlFor="isCompleted" className="text-sm text-foreground">
-                완료됨
-              </label>
             </div>
 
             {/* 추가 업무 여부 */}
