@@ -21,6 +21,7 @@ import { useState, useCallback, useMemo, useEffect } from "react";
 import { utils, writeFile } from "xlsx";
 import { Icon, Button, Input, useToast, ConfirmModal, StatStrip, StatTile } from "@/components/ui";
 import { useProject } from "@/contexts";
+import { QueryParamWatcher } from "@/components/common/QueryParamWatcher";
 import { DiscussionItemTable, DiscussionItemModal } from "./components";
 import {
   type DiscussionItem,
@@ -165,6 +166,13 @@ export default function DiscussionItemsPage() {
     });
   }, []);
 
+  // ?id= 로 들어오면 그 협의 수정 창을 연다 (고객 진행보고 채울 것 바로가기)
+  const [openId, setOpenId] = useState<string | null>(null);
+  useEffect(() => {
+    const hit = openId ? items.find((i) => i.id === openId) : null;
+    if (hit) { handleOpenEdit(hit); setOpenId(null); }
+  }, [openId, items, handleOpenEdit]);
+
   // 모달 닫기
   const handleCloseModal = useCallback(() => {
     setModalState({
@@ -290,6 +298,7 @@ export default function DiscussionItemsPage() {
 
   return (
     <div className="p-6 space-y-6">
+      <QueryParamWatcher name="id" onChange={setOpenId} />
       {/* 헤더 */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -468,6 +477,7 @@ export default function DiscussionItemsPage() {
         item={modalState.item}
         onClose={handleCloseModal}
         onSubmit={handleSubmit}
+        projectId={selectedProjectId}
       />
 
       {/* 모달 - 삭제 확인 */}

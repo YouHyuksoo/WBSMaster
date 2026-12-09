@@ -15,6 +15,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { ReportStatus } from "@prisma/client";
 import { requireAuth, assertProjectAccess } from "@/lib/auth";
+import { applyWeeklyReportToWbs } from "@/lib/progress-report/apply-weekly";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -144,29 +145,36 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       }
     }
 
-    const report = await prisma.weeklyReport.update({
-      where: { id },
-      data: updateData,
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            avatar: true,
+    // 제출하면 WBS 에 연결된 전주 실적 진행률을 WBS 진척에 반영한다 (고객 진행보고 근거).
+    // 상태 변경과 반영을 한 트랜잭션으로 묶는다 — 반영이 실패하면 제출도 되돌려 다시 제출할 때 재시도된다
+    const submitting = status === "SUBMITTED" && existingReport.status !== "SUBMITTED";
+    const report = await prisma.$transaction(async (tx) => {
+      const updated = await tx.weeklyReport.update({
+        where: { id },
+        data: updateData,
+        include: {
+          user: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              avatar: true,
+            },
+          },
+          project: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
+          items: {
+            orderBy: { order: "asc" },
           },
         },
-        project: {
-          select: {
-            id: true,
-            name: true,
-          },
-        },
-        items: {
-          orderBy: { order: "asc" },
-        },
-      },
-    });
+      });
+      if (submitting) await applyWeeklyReportToWbs(id, user!.id, new Date(), tx);
+      return updated;
+    }, { timeout: 20000 });
 
     return NextResponse.json(report);
   } catch (error) {

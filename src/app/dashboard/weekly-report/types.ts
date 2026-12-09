@@ -52,6 +52,10 @@ export interface ItemFormData {
   isAdditional: boolean;
   isCompleted: boolean;
   progress: number;
+  /** 연결된 WBS 작업 id */
+  linkedWbsId: string | null;
+  /** 공수(일) 입력값 — 추가 업무용, 빈 문자열 = 미입력 */
+  effortDays: string;
 }
 
 /** 주차별 제출 상태 */

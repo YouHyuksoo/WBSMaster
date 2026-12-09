@@ -13,6 +13,7 @@
  * 3. **ReportDetailView**: 등록/수정 화면 컴포넌트
  * 4. **SummaryPanel**: 취합 보고서 리스트 (우측) - 클릭 시 취합 페이지로 이동
  * 5. **SummaryModal**: 취합 생성 모달
+ * 6. **탭**: 주간 업무보고 · 고객 진행보고 · 진행보고 설정 (?tab=report|progress|settings, 설정은 &panel=키)
  *
  * @example
  * - 목록에서 행 클릭 → 해당 보고서 수정 모드로 상세 뷰 전환
@@ -24,12 +25,19 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import {
   ReportListView,
   ReportDetailView,
   SummaryPanel,
   SummaryModal,
+  WeeklyReportTabs,
+  type WeeklyTab,
 } from "./components";
+import { ProgressReportTab } from "./progress/components/ProgressReportTab";
+import { ProgressSettingsTab } from "./progress/settings/ProgressSettingsTab";
+import { QueryParamWatcher } from "@/components/common/QueryParamWatcher";
+import { useProgressRole } from "@/hooks/useProgressReport";
 import { ViewMode, WeekInfo, ReportWithRelations } from "./types";
 import { useProject } from "@/contexts";
 import { getProjectWeekInfo } from "./constants";
@@ -40,6 +48,14 @@ import { getProjectWeekInfo } from "./constants";
  */
 export default function WeeklyReportPage() {
   const { selectedProject, selectedProjectId } = useProject();
+  const router = useRouter();
+
+  // 탭 (?tab= 주소로 유지, 채울 것 바로가기가 ?tab=settings&panel= 로 들어온다)
+  const [tab, setTab] = useState<WeeklyTab>("report");
+  const [panel, setPanel] = useState<string | null>(null);
+  const { data: progressRole } = useProgressRole(selectedProjectId);
+  const role = progressRole?.role ?? "MEMBER";
+  const changeTab = (t: WeeklyTab) => router.replace(t === "report" ? "/dashboard/weekly-report" : `/dashboard/weekly-report?tab=${t}`);
 
   // 뷰 모드 상태: 'list' (목록) 또는 'detail' (상세/등록/수정)
   const [viewMode, setViewMode] = useState<ViewMode>("list");
@@ -110,9 +126,15 @@ export default function WeeklyReportPage() {
 
   return (
     <div className="min-h-screen bg-background p-6">
+      <QueryParamWatcher name="tab" onChange={(v) => setTab(v === "progress" || v === "settings" ? v : "report")} />
+      <QueryParamWatcher name="panel" onChange={setPanel} />
       <div className="max-w-full mx-auto">
-        {/* 뷰 전환 */}
-        {viewMode === "list" ? (
+        {selectedProjectId && <WeeklyReportTabs tab={tab} onChange={changeTab} showSettings={role !== "CUSTOMER"} />}
+        {selectedProjectId && tab === "progress" ? (
+          <ProgressReportTab projectId={selectedProjectId} role={role} />
+        ) : selectedProjectId && tab === "settings" && role !== "CUSTOMER" ? (
+          <ProgressSettingsTab projectId={selectedProjectId} role={role} panel={panel} currentWeek={currentWeekInfo?.week ?? null} />
+        ) : viewMode === "list" ? (
           <div className="flex gap-6">
             {/* 메인 목록 영역 */}
             <div className="flex-1 min-w-0">

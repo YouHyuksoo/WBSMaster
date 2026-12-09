@@ -14,6 +14,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { WorkCategory, ReportItemType } from "@prisma/client";
 import { requireAuth, assertProjectAccess } from "@/lib/auth";
+import { parseEffortDays } from "@/lib/progress-report/effort";
+import { allWbsInProject } from "@/lib/progress-report/http";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -106,6 +108,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       linkedTaskId,
       linkedWbsId,
       order,
+      effortDays,
     } = body;
 
     // 필수 필드 검증
@@ -136,6 +139,13 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       );
     }
 
+    // WBS 연결은 이 보고서 프로젝트의 WBS 만 (제출하면 그 WBS 진척이 바뀐다)
+    const denied = await assertProjectAccess(report.projectId, user!);
+    if (denied) return denied;
+    if (linkedWbsId && !(await allWbsInProject(report.projectId, [linkedWbsId]))) {
+      return NextResponse.json({ error: "이 프로젝트의 WBS 작업이 아닙니다." }, { status: 400 });
+    }
+
     // 현재 최대 order 값 조회
     const maxOrderItem = await prisma.weeklyReportItem.findFirst({
       where: { reportId, type: type as ReportItemType },
@@ -157,6 +167,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         progress: progress ?? 0,
         linkedTaskId: linkedTaskId || null,
         linkedWbsId: linkedWbsId || null,
+        effortDays: parseEffortDays(effortDays) ?? null,
         order: nextOrder,
         reportId,
       },

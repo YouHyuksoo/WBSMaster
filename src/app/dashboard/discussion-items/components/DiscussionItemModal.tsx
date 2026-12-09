@@ -24,6 +24,7 @@ import {
   STAGE_CONFIG,
   PRIORITY_CONFIG,
 } from "../types";
+import { DiscussionProgressFields } from "./DiscussionProgressFields";
 
 interface DiscussionItemModalProps {
   isOpen: boolean;
@@ -31,6 +32,8 @@ interface DiscussionItemModalProps {
   item?: DiscussionItem | null;
   onClose: () => void;
   onSubmit: (data: DiscussionItemFormData) => Promise<void>;
+  /** 고객 진행보고 칸(영역 · 회의록 · 관련 작업) 후보를 불러올 프로젝트 */
+  projectId?: string | null;
 }
 
 /** 기본 폼 데이터 */
@@ -45,6 +48,11 @@ const DEFAULT_FORM_DATA: DiscussionItemFormData = {
   ],
   requesterName: "",
   dueDate: "",
+  areaId: null,
+  reason: "",
+  participants: "",
+  meetingMinuteId: null,
+  relatedWbsIds: [],
 };
 
 /**
@@ -56,6 +64,7 @@ export function DiscussionItemModal({
   item,
   onClose,
   onSubmit,
+  projectId,
 }: DiscussionItemModalProps) {
   const [formData, setFormData] = useState<DiscussionItemFormData>(DEFAULT_FORM_DATA);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -77,6 +86,11 @@ export function DiscussionItemModal({
         dueDate: item.dueDate
           ? new Date(item.dueDate).toISOString().split("T")[0]
           : "",
+        areaId: item.areaId ?? null,
+        reason: item.reason ?? "",
+        participants: item.participants ?? "",
+        meetingMinuteId: item.meetingMinuteId ?? null,
+        relatedWbsIds: item.relatedWbsIds ?? [],
       });
     } else {
       setFormData(DEFAULT_FORM_DATA);
@@ -346,6 +360,10 @@ export function DiscussionItemModal({
               <p className="mt-1 text-xs text-error">{errors.options}</p>
             )}
           </div>
+
+          {projectId && (
+            <DiscussionProgressFields projectId={projectId} value={formData} onChange={(p) => setFormData((prev) => ({ ...prev, ...p }))} />
+          )}
 
           {/* 우선순위, 협의 기한 */}
           <div className="grid grid-cols-2 gap-4">

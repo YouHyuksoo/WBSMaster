@@ -62,18 +62,7 @@ export function useCreateIssue() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (data: {
-      title: string;
-      description?: string;
-      projectId: string;
-      priority?: string;
-      category?: string;
-      type?: string;  // 유형 (기능/비기능)
-      resolution?: string;  // 처리내용
-      dueDate?: string;
-      reporterId?: string;
-      assigneeId?: string;
-    }) => api.issues.create(data),
+    mutationFn: (data: Parameters<typeof api.issues.create>[0]) => api.issues.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: issueKeys.lists() });
     },

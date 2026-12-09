@@ -39,6 +39,7 @@ import { WeekCarousel } from "./WeekCarousel";
 import { ReportItemRow } from "./ReportItemRow";
 import { ItemModal } from "./ItemModal";
 import { AiWriteModal } from "./AiWriteModal";
+import { toDay } from "@/lib/progress-report/dates";
 import { WeekInfo, ReportWithRelations } from "../types";
 import dynamic from "next/dynamic";
 
@@ -367,7 +368,8 @@ export function ReportDetailView({
             isCompleted: item.isCompleted,
             progress: item.progress,
             linkedTaskId: item.linkedTaskId || undefined,
-            linkedWbsId: item.linkedWbsId || undefined,
+            linkedWbsId: item.linkedWbsId === undefined ? undefined : item.linkedWbsId,
+            effortDays: item.effortDays,
           },
         });
       } else {
@@ -385,6 +387,7 @@ export function ReportDetailView({
             progress: item.progress,
             linkedTaskId: item.linkedTaskId || undefined,
             linkedWbsId: item.linkedWbsId || undefined,
+            effortDays: item.effortDays,
           },
         });
       }
@@ -746,6 +749,7 @@ export function ReportDetailView({
           setEditingItem(null);
         }}
         onSave={handleSaveItem}
+        wbsPick={selectedProjectId && currentUser?.id ? { projectId: selectedProjectId, userId: currentUser.id, weekStart: toDay(currentWeekInfo.weekStart), weekEnd: toDay(currentWeekInfo.weekEnd) } : null}
       />
 
       {/* AI 작성 모달 */}

@@ -18,7 +18,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { utils, writeFile } from "xlsx";
 import { Icon, Button, Input, StatStrip, StatTile, useToast } from "@/components/ui";
 import {
@@ -28,6 +28,8 @@ import {
   useMembers,
 } from "@/hooks";
 import { useProject } from "@/contexts";
+import { QueryParamWatcher } from "@/components/common/QueryParamWatcher";
+import { IssueProgressFields, EMPTY_ISSUE_PROGRESS, issueProgressOf, issueProgressBody } from "./components/IssueProgressFields";
 import type { Issue } from "@/lib/api";
 import { IssueTable, IssueDocumentView } from "./components";
 
@@ -93,6 +95,17 @@ export default function IssuesPage() {
   const { data: teamMembers = [] } = useMembers(
     selectedProjectId ? { projectId: selectedProjectId } : undefined
   );
+
+  /** 고객 진행보고 칸 (영역 · 해결책 · 고객사 결정) — 새 이슈 · 수정 중 이슈 */
+  const [newProgress, setNewProgress] = useState(EMPTY_ISSUE_PROGRESS);
+  const [editProgress, setEditProgress] = useState(EMPTY_ISSUE_PROGRESS);
+  useEffect(() => { if (editingIssue) setEditProgress(issueProgressOf(editingIssue)); }, [editingIssue?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** ?id= 로 들어오면 그 이슈 수정 창을 연다 (고객 진행보고 채울 것 바로가기) */
+  const [openId, setOpenId] = useState<string | null>(null);
+  useEffect(() => {
+    const hit = openId ? issues.find((i) => i.id === openId) : null;
+    if (hit) { setEditingIssue(hit); setOpenId(null); }
+  }, [openId, issues]);
 
   /** 새 이슈 폼 상태 */
   const [newIssue, setNewIssue] = useState({
@@ -160,9 +173,11 @@ export default function IssuesPage() {
     e.preventDefault();
     if (!editingIssue) return;
 
+    try {
     await updateIssue.mutateAsync({
       id: editingIssue.id,
       data: {
+        ...issueProgressBody(editProgress),
         title: editingIssue.title,
         description: editingIssue.description,
         priority: editingIssue.priority,
@@ -175,6 +190,10 @@ export default function IssuesPage() {
         assigneeId: editingIssue.assigneeId || undefined,
       },
     });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "이슈를 수정할 수 없습니다.");
+      return;
+    }
 
     setEditingIssue(null);
   };
@@ -190,7 +209,9 @@ export default function IssuesPage() {
     }
     if (!newIssue.title.trim()) return;
 
+    try {
     await createIssue.mutateAsync({
+      ...issueProgressBody(newProgress),
       title: newIssue.title,
       description: newIssue.description,
       priority: newIssue.priority,
@@ -199,7 +220,12 @@ export default function IssuesPage() {
       dueDate: newIssue.dueDate || undefined,
       projectId: selectedProjectId,
     });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "이슈를 생성할 수 없습니다.");
+      return;
+    }
 
+    setNewProgress(EMPTY_ISSUE_PROGRESS);
     setNewIssue({ title: "", description: "", priority: "MEDIUM", category: "BUG", type: "FUNCTIONAL", dueDate: "" });
     setShowModal(false);
   };
@@ -290,6 +316,7 @@ export default function IssuesPage() {
 
   return (
     <div className="p-6 space-y-6">
+      <QueryParamWatcher name="id" onChange={setOpenId} />
       {/* 헤더 - 대시보드 차트 스타일 */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -609,6 +636,8 @@ export default function IssuesPage() {
                   />
                 </div>
               </div>
+              {selectedProjectId && <IssueProgressFields projectId={selectedProjectId} value={newProgress} onChange={setNewProgress} />}
+
               <div className="flex gap-2 pt-2">
                 <Button
                   type="button"
@@ -818,6 +847,8 @@ export default function IssuesPage() {
                   className="w-full px-3 py-2 rounded-lg bg-surface dark:bg-background-dark border border-border dark:border-border-dark text-text dark:text-white placeholder:text-text-secondary field-sizing-content min-h-24 max-h-[40vh] resize-y"
                 />
               </div>
+
+              {selectedProjectId && <IssueProgressFields projectId={selectedProjectId} value={editProgress} onChange={setEditProgress} />}
 
               <div className="flex gap-2 pt-2">
                 <Button

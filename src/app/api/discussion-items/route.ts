@@ -18,6 +18,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, assertProjectAccess } from "@/lib/auth";
 import { createDiscussionItem } from "@/lib/services/discussionItemService";
+import { prepareDiscussionProgress } from "@/lib/progress-report/record-fields";
 
 /**
  * 협의요청 목록 조회
@@ -158,6 +159,10 @@ export async function POST(request: NextRequest) {
     const denied = await assertProjectAccess(projectId, user!);
     if (denied) return denied;
 
+    // 고객 진행보고 칸(영역 · 이유 · 회의록 등)은 먼저 검사한다
+    const progress = await prepareDiscussionProgress(projectId, body);
+    if (progress.error !== null) return NextResponse.json({ error: progress.error }, { status: 400 });
+
     // 필수 검사 · 채번 · 생성 · 멤버 알림은 서비스에서 (AI 채팅 확인 카드와 같은 함수)
     const result = await createDiscussionItem({
       projectId, title, description, stage, priority, options, requesterName, reporterId, assigneeId, dueDate,
@@ -166,7 +171,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: result.error }, { status: result.status });
     }
 
-    return NextResponse.json(result.data, { status: 201 });
+    const created = Object.keys(progress.data).length
+      ? await prisma.discussionItem.update({ where: { id: (result.data as { id: string }).id }, data: progress.data })
+      : result.data;
+    return NextResponse.json(created, { status: 201 });
   } catch (error) {
     console.error("협의요청 생성 실패:", error);
     return NextResponse.json(

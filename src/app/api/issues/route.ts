@@ -24,6 +24,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth, assertProjectAccess } from "@/lib/auth";
 import { IssueStatus, IssuePriority, IssueCategory, Prisma } from "@prisma/client";
 import { createIssue } from "@/lib/services/issueService";
+import { prepareIssueProgress } from "@/lib/progress-report/record-fields";
 
 /**
  * 이슈 목록 조회
@@ -133,12 +134,18 @@ export async function POST(request: NextRequest) {
     const denied = await assertProjectAccess(projectId, user!);
     if (denied) return denied;
 
+    // 고객 진행보고 칸(영역 · 해결책 등)은 먼저 검사한다
+    const progress = await prepareIssueProgress(projectId, body);
+    if (progress.error !== null) return NextResponse.json({ error: progress.error }, { status: 400 });
+
     // 코드 채번 · 생성 · 긴급 알림은 서비스에서 (AI 채팅 확인 카드와 같은 함수)
     const result = await createIssue({ title, description, projectId, priority, category, dueDate, reporterId, assigneeId });
     if (!result.success) {
       return NextResponse.json({ error: result.error }, { status: result.status });
     }
-    const issue = result.data;
+    const issue = Object.keys(progress.data).length
+      ? await prisma.issue.update({ where: { id: result.data.id }, data: progress.data, include: { reporter: { select: { id: true, name: true, email: true, avatar: true } }, assignee: { select: { id: true, name: true, email: true, avatar: true } } } })
+      : result.data;
 
     return NextResponse.json(issue, { status: 201 });
   } catch (error) {

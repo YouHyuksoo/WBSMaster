@@ -12,7 +12,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { WorkCategory, ReportItemType } from "@prisma/client";
-import { requireAuth } from "@/lib/auth";
+import { requireAuth, assertProjectAccess } from "@/lib/auth";
+import { parseEffortDays } from "@/lib/progress-report/effort";
+import { allWbsInProject } from "@/lib/progress-report/http";
 
 interface RouteParams {
   params: Promise<{ id: string; itemId: string }>;
@@ -82,6 +84,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       progress?: number;
       linkedTaskId?: string | null;
       linkedWbsId?: string | null;
+      effortDays?: number | null;
       order?: number;
     } = {};
 
@@ -116,10 +119,23 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       updateData.linkedTaskId = body.linkedTaskId || null;
     }
     if (body.linkedWbsId !== undefined) {
+      // WBS 연결은 이 보고서 프로젝트의 WBS 만 (제출하면 그 WBS 진척이 바뀐다)
+      if (body.linkedWbsId) {
+        const rep = await prisma.weeklyReport.findUnique({ where: { id: reportId }, select: { projectId: true } });
+        const denied = rep ? await assertProjectAccess(rep.projectId, user!) : null;
+        if (denied) return denied;
+        if (!rep || !(await allWbsInProject(rep.projectId, [body.linkedWbsId]))) {
+          return NextResponse.json({ error: "이 프로젝트의 WBS 작업이 아닙니다." }, { status: 400 });
+        }
+      }
       updateData.linkedWbsId = body.linkedWbsId || null;
     }
     if (body.order !== undefined) {
       updateData.order = body.order;
+    }
+    const effortDays = parseEffortDays(body.effortDays);
+    if (effortDays !== undefined) {
+      updateData.effortDays = effortDays;
     }
 
     const item = await prisma.weeklyReportItem.update({

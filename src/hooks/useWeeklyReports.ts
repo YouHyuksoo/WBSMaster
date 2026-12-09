@@ -184,6 +184,7 @@ export function useCreateReportItem() {
         progress?: number;
         linkedTaskId?: string;
         linkedWbsId?: string;
+        effortDays?: number | null;
         order?: number;
       };
     }) => api.weeklyReportItems.create(reportId, data),

@@ -471,6 +471,15 @@ export interface Issue {
   priority: "CRITICAL" | "HIGH" | "MEDIUM" | "LOW";
   type: "FUNCTIONAL" | "NON_FUNCTIONAL";  // 유형 (기능/비기능)
   resolution?: string;  // 처리내용 (해결 방법이나 조치 사항)
+  /** 고객 진행보고 칸: 문제 영역 · 영향 · 막힌 작업 · 해결책 · 권장안 · 고객사 결정 */
+  areaId?: string | null;
+  impact?: string | null;
+  blockedWbsIds?: string[];
+  solutions?: Solution[] | null;
+  recommendedKey?: string | null;
+  needsCustomerDecision?: boolean;
+  decisionDueDate?: string | null;
+  chosenKey?: string | null;
   reportDate: string;
   dueDate?: string;
   resolvedDate?: string;
@@ -770,6 +779,8 @@ export interface WeeklyReportItem {
   progress: number;
   linkedTaskId?: string | null;
   linkedWbsId?: string | null;
+  /** 공수(일) — 추가 업무용 */
+  effortDays?: number | null;
   order: number;
   reportId: string;
   createdAt: string;
@@ -1333,6 +1344,8 @@ export type {
 };
 
 import type { StageCategory } from "@/lib/stage-categories";
+import type { ProgressRole, ReportResponse, ProgressSettings, ProgressSettingsUpdate, AreaNode, AreaInput, ManualActuals, BaselineStatus, InputStatus } from "@/lib/progress-report/api-types";
+import type { Solution } from "@/lib/progress-report/input";
 export type { StageCategory };
 
 /** 프로젝트별 단계 정의 타입 (DB의 StageDef 모델) */
@@ -1690,6 +1703,13 @@ export const api = {
       dueDate?: string;
       reporterId?: string;
       assigneeId?: string;
+      areaId?: string | null;
+      impact?: string | null;
+      blockedWbsIds?: string[];
+      solutions?: Solution[];
+      recommendedKey?: string | null;
+      needsCustomerDecision?: boolean;
+      decisionDueDate?: string | null;
     }) => post<Issue>("/api/issues", data),
     update: (id: string, data: Partial<Issue>) =>
       patch<Issue>(`/api/issues/${id}`, data),
@@ -1759,6 +1779,23 @@ export const api = {
   },
 
   /** 주간보고 API */
+  /** 고객 진행보고 (주간 업무보고 > 고객 진행보고 · 진행보고 설정) */
+  progressReport: {
+    report: (projectId: string, week?: number) => get<ReportResponse>("/api/progress-report/report", { projectId, week: week ? String(week) : undefined }),
+    confirm: (projectId: string, week: number) => post<{ ok: true; week: number }>(`/api/progress-report/report/confirm?projectId=${projectId}`, { week }),
+    unconfirm: (projectId: string, week: number) => del<{ ok: true }>(`/api/progress-report/report/confirm?projectId=${projectId}&week=${week}`),
+    settings: (projectId: string) => get<ProgressSettings>("/api/progress-report/settings", { projectId }),
+    saveSettings: (projectId: string, data: ProgressSettingsUpdate) => put<{ ok: true }>(`/api/progress-report/settings?projectId=${projectId}`, data),
+    areas: (projectId: string) => get<AreaNode[]>("/api/progress-report/areas", { projectId }),
+    seedAreas: (projectId: string) => post<AreaNode[]>(`/api/progress-report/areas?projectId=${projectId}`, { seed: true }),
+    saveAreas: (projectId: string, areas: AreaInput[]) => put<AreaNode[]>(`/api/progress-report/areas?projectId=${projectId}`, { areas }),
+    manualActuals: (projectId: string) => get<ManualActuals>("/api/progress-report/manual-actuals", { projectId }),
+    saveManualActuals: (projectId: string, items: { weekNumber: number; cumulativeActual: number | null }[]) => put<{ ok: true }>(`/api/progress-report/manual-actuals?projectId=${projectId}`, { items }),
+    baseline: (projectId: string) => get<BaselineStatus>("/api/progress-report/baseline", { projectId }),
+    saveBaseline: (projectId: string, data: { reason?: string; decidedAt?: string; meetingMinuteId?: string }) => post<{ version: number }>(`/api/progress-report/baseline?projectId=${projectId}`, data),
+    role: (projectId: string) => get<{ role: ProgressRole }>("/api/progress-report/role", { projectId }),
+    inputStatus: (projectId: string, week?: number) => get<InputStatus>("/api/progress-report/input-status", { projectId, week: week ? String(week) : undefined }),
+  },
   weeklyReports: {
     /** 주간보고 목록 조회 */
     list: (params?: { projectId?: string; userId?: string; year?: string; weekNumber?: string }) =>
@@ -1804,6 +1841,7 @@ export const api = {
       progress?: number;
       linkedTaskId?: string;
       linkedWbsId?: string;
+      effortDays?: number | null;
       order?: number;
     }) => post<WeeklyReportItem>(`/api/weekly-reports/${reportId}/items`, data),
     /** 항목 수정 */

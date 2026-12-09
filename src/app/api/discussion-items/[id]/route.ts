@@ -14,6 +14,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, assertProjectAccess } from "@/lib/auth";
 import { updateDiscussionItem } from "@/lib/services/discussionItemService";
+import { prepareDiscussionProgress } from "@/lib/progress-report/record-fields";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -117,10 +118,17 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     const denied = await assertProjectAccess(existing.projectId, user!);
     if (denied) return denied;
 
+    // 고객 진행보고 칸(영역 · 이유 · 회의록 등)은 먼저 검사한다
+    const progress = await prepareDiscussionProgress(existing.projectId, body);
+    if (progress.error !== null) return NextResponse.json({ error: progress.error }, { status: 400 });
+
     // 넘어온 필드만 수정, 완료 시 결정 완료일 자동 (서비스, AI 채팅 확인 카드와 같은 함수)
     const result = await updateDiscussionItem(id, existing.projectId, body);
     if (!result.success) {
       return NextResponse.json({ error: result.error }, { status: result.status });
+    }
+    if (Object.keys(progress.data).length) {
+      return NextResponse.json(await prisma.discussionItem.update({ where: { id }, data: progress.data }));
     }
 
     return NextResponse.json(result.data);

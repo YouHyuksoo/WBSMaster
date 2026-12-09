@@ -12,6 +12,7 @@
  * 6. **SummaryPanel**: 취합 보고서 목록 패널
  * 7. **SummaryModal**: 취합 보고서 생성/상세 모달
  * 8. **AiWriteModal**: AI 주간보고 작성 모달
+ * 9. **WeeklyReportTabs**: 주간 업무보고 · 고객 진행보고 · 진행보고 설정 탭
  */
 
 export { WeekCarousel } from "./WeekCarousel";
@@ -22,3 +23,4 @@ export { ItemModal } from "./ItemModal";
 export { SummaryPanel } from "./SummaryPanel";
 export { SummaryModal } from "./SummaryModal";
 export { AiWriteModal } from "./AiWriteModal";
+export { WeeklyReportTabs, type WeeklyTab } from "./WeeklyReportTabs";

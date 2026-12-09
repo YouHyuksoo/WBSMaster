@@ -19,6 +19,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, assertProjectAccess } from "@/lib/auth";
 import { updateIssue } from "@/lib/services/issueService";
+import { prepareIssueProgress } from "@/lib/progress-report/record-fields";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -119,12 +120,20 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     const denied = await assertProjectAccess(existingIssue.projectId, user!);
     if (denied) return denied;
 
+    // 고객 진행보고 칸(영역 · 해결책 등)은 먼저 검사한다
+    const progress = await prepareIssueProgress(existingIssue.projectId, body, existingIssue);
+    if (progress.error !== null) return NextResponse.json({ error: progress.error }, { status: 400 });
+
     // 해결일 자동 설정 등 수정 규칙은 서비스에서 (AI 채팅 확인 카드와 같은 함수)
     const result = await updateIssue(id, existingIssue.projectId, {
       title, description, status, priority, category, dueDate, resolvedDate, reporterId, assigneeId, isDelayed,
     });
     if (!result.success) {
       return NextResponse.json({ error: result.error }, { status: result.status });
+    }
+    if (Object.keys(progress.data).length) {
+      await prisma.issue.update({ where: { id }, data: progress.data });
+      return NextResponse.json(await prisma.issue.findUnique({ where: { id }, include: { reporter: { select: { id: true, name: true, email: true, avatar: true } }, assignee: { select: { id: true, name: true, email: true, avatar: true } } } }));
     }
 
     return NextResponse.json(result.data);

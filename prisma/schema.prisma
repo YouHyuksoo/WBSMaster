@@ -169,6 +169,13 @@ model Project {
   stageDefs                     ProgressStageDef[] // 진도 단계 정의
   categoryPlans                 ProgressCategoryPlan[] // 진도 카테고리별 오픈 기준일
   progressRiskIssues            ProgressRiskIssue[] // 진도 리스크 이슈
+  progressReportSetting         ProgressReportSetting? // 고객 진행보고 설정
+  progressSprints               ProgressSprint[]
+  progressAreas                 ProgressArea[]
+  progressWbsAreas              ProgressWbsArea[]
+  progressBaselines             ProgressBaseline[]
+  progressReportSnapshots       ProgressReportSnapshot[]
+  progressManualActuals         ProgressManualActual[]
 
   toBeOverview ToBeOverview? // TO-BE 설계 총괄 (프로젝트당 1개)
   @@map("projects")
@@ -509,6 +516,17 @@ model Issue {
   dueDate      DateTime? // 목표 해결일
   resolvedDate DateTime? // 실제 해결일
   isDelayed    Boolean       @default(false) // 지연 여부
+
+  // 고객 진행보고용 (설계 4.4)
+  areaId                String? // 문제 영역 (세부 포함)
+  area                  ProgressArea? @relation(fields: [areaId], references: [id], onDelete: SetNull)
+  impact                String? // 영향
+  blockedWbsIds         String[]      @default([]) // 막힌 WBS 작업
+  solutions             Json? // 해결책 [{key, content, effort, scheduleImpact, risk}]
+  recommendedKey        String? // 권장안 key
+  needsCustomerDecision Boolean       @default(false) // 고객사 결정 필요
+  decisionDueDate       DateTime? // 결정 기한
+  chosenKey             String? // 선택된 안 key
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 
@@ -955,6 +973,9 @@ model WeeklyReportItem {
 
   // 진행률 (0-100)
   progress Int @default(0)
+
+  // 공수(일) — 추가 업무용, 선택
+  effortDays Float?
 
   // Task/WBS 연동 (선택)
   linkedTaskId String? // 연결된 Task ID (nullable)
@@ -1807,6 +1828,14 @@ model DiscussionItem {
   // 협의 선택지 및 결정
   options  Json? // 선택지 배열 [{label, description, cost, duration}]
   decision String? // 최종 결정 내용
+
+  // 고객 진행보고용 (설계 4.4)
+  areaId          String? // 문제 영역 (세부 포함)
+  area            ProgressArea? @relation(fields: [areaId], references: [id], onDelete: SetNull)
+  reason          String? // 정해야 하는 이유
+  participants    String? // 참여
+  meetingMinuteId String? // 근거 회의록
+  relatedWbsIds   String[]      @default([]) // 관련 WBS 작업
 
   // 변환 정보
   convertedToType DiscussionConvertType? // 변환 유형
@@ -2775,4 +2804,139 @@ model ChatIntakeEvent {
   draft ChatIntakeDraft @relation(fields: [draftId], references: [id], onDelete: Cascade)
   @@unique([draftId, requestId])
   @@map("chat_intake_events")
+}
+
+
+// ============================================================
+// 고객 진행보고 (주간 업무보고 메뉴 > 고객 진행보고 · 진행보고 설정)
+// 설계: docs/specs/2026-12-09-progress-status-design.md
+// ============================================================
+
+/// 진행보고 설정 (프로젝트당 1개)
+model ProgressReportSetting {
+  id               String   @id @default(uuid())
+  title            String? // 보고서 제목 (예: MES 고도화 / 행성 오창)
+  logoPath         String? // 보고서 로고 (UPLOAD_DIR 기준 상대 경로)
+  phaseMap         Json? // 단계 배치 [{phase, wbsIds}]
+  milestoneInclude String[] @default([]) // 마일스톤으로 더할 WBS id
+  milestoneExclude String[] @default([]) // 마일스톤에서 뺄 WBS id
+  updatedAt        DateTime @updatedAt
+
+  projectId String  @unique
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("progress_report_settings")
+}
+
+/// 단기 프로젝트 (큰 프로젝트 안에 낀 WBS 대분류, 예: 시연 개발)
+model ProgressSprint {
+  id       String   @id @default(uuid())
+  wbsId    String // 단기 프로젝트로 지정한 WBS 대분류 id
+  deadline DateTime // 마감일 (D-day 기준)
+  stages   Json? // 단계 [{name, start, end}]
+  order    Int      @default(0)
+
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@map("progress_sprints")
+}
+
+/// 문제 영역 (2단계: 영역 → 세부). 작업 · 이슈 · 협의가 같은 목록을 쓴다
+model ProgressArea {
+  id       String         @id @default(uuid())
+  name     String
+  order    Int            @default(0)
+  parentId String?
+  parent   ProgressArea?  @relation("ProgressAreaTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children ProgressArea[] @relation("ProgressAreaTree")
+
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  wbsAreas    ProgressWbsArea[]
+  issues      Issue[]
+  discussions DiscussionItem[]
+
+  @@index([projectId])
+  @@map("progress_areas")
+}
+
+/// WBS 작업의 문제 영역 (WBS 표를 고치지 않는 연결 표)
+model ProgressWbsArea {
+  id     String       @id @default(uuid())
+  wbsId  String       @unique
+  areaId String
+  area   ProgressArea @relation(fields: [areaId], references: [id], onDelete: Cascade)
+
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@map("progress_wbs_areas")
+}
+
+/// 계획 기준 (version 1 = 처음 기준, 최대 version = 현재 기준)
+model ProgressBaseline {
+  id              String    @id @default(uuid())
+  version         Int
+  items           Json // BaselineItem[] 스냅숏
+  diff            Json? // 직전 기준 대비 변경 PlanDiff[]
+  reason          String? // 변경 사유
+  decidedAt       DateTime? // 협의일
+  meetingMinuteId String? // 근거 회의록
+  createdById     String
+  createdAt       DateTime  @default(now())
+
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, version])
+  @@map("progress_baselines")
+}
+
+/// 확정한 주차 보고서 (ReportModel JSON)
+model ProgressReportSnapshot {
+  id              String   @id @default(uuid())
+  weekNumber      Int // 프로젝트 주차
+  model           Json
+  baselineVersion Int?
+  confirmedAt     DateTime @default(now())
+  confirmedById   String
+
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, weekNumber])
+  @@map("progress_report_snapshots")
+}
+
+/// 확정본이 없는 지난 주차의 누계 실적 % (수기 입력)
+model ProgressManualActual {
+  id               String   @id @default(uuid())
+  weekNumber       Int
+  cumulativeActual Float
+  enteredById      String
+  updatedAt        DateTime @updatedAt
+
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, weekNumber])
+  @@map("progress_manual_actuals")
+}
+
+/// 주간 업무보고 제출로 바뀐 WBS 진척 기록
+model WbsProgressLog {
+  id             String   @id @default(uuid())
+  wbsId          String
+  userId         String
+  reportId       String?
+  beforeProgress Int
+  afterProgress  Int
+  createdAt      DateTime @default(now())
+
+  @@index([wbsId])
+  @@map("wbs_progress_logs")
 }

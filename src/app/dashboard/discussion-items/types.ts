@@ -106,6 +106,13 @@ export interface DiscussionItem {
     email: string;
     avatar: string | null;
   } | null;
+
+  /** 고객 진행보고 칸: 문제 영역 · 이유 · 참석자 · 회의록 · 관련 WBS */
+  areaId?: string | null;
+  reason?: string | null;
+  participants?: string | null;
+  meetingMinuteId?: string | null;
+  relatedWbsIds?: string[];
 }
 
 /**
@@ -121,6 +128,12 @@ export interface DiscussionItemFormData {
   reporterId?: string;
   assigneeId?: string;
   dueDate?: string;
+  /** 고객 진행보고 칸 (DiscussionProgressFields) */
+  areaId?: string | null;
+  reason?: string;
+  participants?: string;
+  meetingMinuteId?: string | null;
+  relatedWbsIds?: string[];
 }
 
 /**
