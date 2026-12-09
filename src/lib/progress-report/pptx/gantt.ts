@@ -7,10 +7,11 @@
  * 1. 위치 계산은 gantt-geom (미리보기와 같은 함수)
  * 2. 계획 막대 = 파란 테두리, 실적 = 빨간 막대(진척 % 길이), 단기 프로젝트 = 빨간 테두리 + D-day
  * 3. 오른쪽 계획 · 실적 · 판정 열은 글자
+ * 4. 마일스톤 이름은 미리보기와 같은 milestoneLanes 로 줄을 나눠 엇갈리게 놓는다
  */
 
 import type PptxGenJS from "pptxgenjs";
-import { ganttGeom } from "../gantt-geom";
+import { ganttGeom, labelWidth, milestoneLanes } from "../gantt-geom";
 import { fmtMd, fmtPct, VERDICT_LABEL } from "../format";
 import type { Deck } from "./frame";
 import { C, FONT, VERDICT_COLOR, i, pt, t } from "./style";
@@ -49,14 +50,16 @@ export function drawGantt(d: Deck, s: PptxGenJS.Slide, top: number): number {
     txt(`${p.phase} ${fmtMd(p.start.value)}~${fmtMd(p.end.value)}`, x + 4, y + 2 + (k % 2) * 14, Math.max(w - 4, 10), 12, { color: "FFFFFF", bold: true, fontSize: pt(10), fit: "shrink" });
   });
   y += 32;
+  const ms = slide1.milestones.filter((m) => m.date.value).map((m) => ({ x: AX + g.px(m.date.value!), text: `${t(m.name)} ${fmtMd(m.date.value!)}` }));
+  const lanes = milestoneLanes(ms.map((o) => ({ x: o.x, w: labelWidth(o.text) })));
+  const nLanes = Math.max(1, ...lanes.map((l) => l + 1));
   txt("마일스톤", LX, y, 180, 30, { bold: true, fontSize: pt(12) });
-  for (const m of slide1.milestones) {
-    if (!m.date.value) continue;
-    const x = AX + g.px(m.date.value);
+  ms.forEach(({ x, text }, k) => {
     s.addShape(d.pptx.ShapeType.diamond, { x: i(x - 5), y: i(y + 3), w: i(10), h: i(10), fill: { color: C.black }, line: { color: C.black, width: 0 } });
-    txt(`${t(m.name)} ${fmtMd(m.date.value)}`, x - 60, y + 14, 120, 14, { fontSize: pt(10), align: "center" });
-  }
-  y += 32;
+    const w = Math.max(120, labelWidth(text) + 12);
+    txt(text, x - w / 2, y + 14 + lanes[k] * 12, w, 12, { fontSize: pt(10), align: "center" });
+  });
+  y += 32 + (nLanes - 1) * 12;
   for (const row of slide1.gantt) {
     if (row.isTotal) s.addShape(R, { x: i(LX), y: i(y), w: i(1200), h: i(22), fill: { color: C.tot }, line: { color: C.tot, width: 0 } });
     txt(t(row.label), LX + 4, y, 186, 22, { fontSize: pt(12), bold: row.isTotal || row.isSprint });

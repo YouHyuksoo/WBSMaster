@@ -7,12 +7,13 @@
  * 1. 가로 820px 가 프로젝트 첫 주 월요일 ~ 종료일
  * 2. 파란 테두리 = 계획 기간, 빨간 막대 = 실적 % 만큼, 빨간 테두리 = 단기 프로젝트(시연 개발 등)
  * 3. 보고 주차 열은 #E4ECFF
+ * 4. 마일스톤 이름이 가까우면 아래 줄로 엇갈려 놓는다 (milestoneLanes, PPTX 와 같은 계산)
  */
 
 "use client";
 
 import type { ReportModel } from "@/lib/progress-report/model";
-import { ganttGeom } from "@/lib/progress-report/gantt-geom";
+import { ganttGeom, labelWidth, milestoneLanes } from "@/lib/progress-report/gantt-geom";
 import { fmtMd, fmtPct, V, VerdictCell } from "./slide-kit";
 
 const W = 820;
@@ -27,6 +28,9 @@ export function GanttChart({ model }: { model: ReportModel }) {
   const cur = meta.week.value;
   const cells = Array.from({ length: geo.nWeeks }, (_, i) => i + 1);
   const today = meta.asOf;
+  const ms = slide1.milestones.filter((m) => m.date.value).map((m) => ({ m, x: px(m.date.value!), text: `${m.name.value ?? "-"} ${fmtMd(m.date.value!)}` }));
+  const lanes = milestoneLanes(ms.map((o) => ({ x: o.x, w: labelWidth(o.text) })));
+  const nLanes = Math.max(1, ...lanes.map((l) => l + 1));
   return (
     <div className="gt">
       <div className="ghead" style={{ height: 18 }}>
@@ -52,13 +56,13 @@ export function GanttChart({ model }: { model: ReportModel }) {
         </div>
         <div className="gcols" />
       </div>
-      <div className="grow" style={{ height: 30 }}>
+      <div className="grow" style={{ height: 30 + (nLanes - 1) * 12 }}>
         <div className="glab"><b>마일스톤</b></div>
         <div className="garea">
-          {slide1.milestones.map((m) => m.date.value && (
+          {ms.map(({ m, x }, k) => (
             <span key={m.key}>
-              <i className="gms" style={{ left: px(m.date.value) }} />
-              <span className="gmsl" style={{ left: px(m.date.value) }}><V c={m.name} /> {fmtMd(m.date.value)}</span>
+              <i className="gms" style={{ left: x }} />
+              <span className="gmsl" style={{ left: x, top: 15 + lanes[k] * 12 }}><V c={m.name} /> {fmtMd(m.date.value!)}</span>
             </span>
           ))}
         </div>

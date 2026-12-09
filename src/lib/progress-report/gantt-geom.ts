@@ -6,6 +6,7 @@
  * 초보자 가이드:
  * 1. 가로 폭(기본 820px)이 프로젝트 첫 주 월요일 ~ 전체 종료일
  * 2. 전체 행(isTotal)의 시작 · 종료가 없으면 null
+ * 3. 마일스톤 이름은 milestoneLanes 로 줄을 나눠 엇갈리게 놓는다 (회귀: 12/28 · 1/4 처럼 가까운 이름이 겹쳤다)
  */
 
 import type { ReportModel } from "./model";
@@ -37,4 +38,29 @@ export function ganttGeom(model: ReportModel, W = 820): GanttGeom | null {
     d = next;
   }
   return { px, span, weekW: W / (days / 7), nWeeks: Math.ceil(days / 7), months };
+}
+
+/** 이름 글자 폭 어림 (px): 한글 · 한자는 글자 크기만큼, 나머지는 0.6배 */
+export function labelWidth(text: string, fontPx = 10): number {
+  let w = 0;
+  for (const ch of text) w += /[\u1100-\u11ff\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/.test(ch) ? fontPx : fontPx * 0.6;
+  return Math.ceil(w);
+}
+
+/**
+ * 가운데 정렬된 이름들이 겹치지 않게 줄(0, 1, 2 …)을 정한다. 입력 순서대로 줄 번호를 돌려준다.
+ * 왼쪽부터 놓으며 앞 이름 끝과 gap 이상 떨어진 가장 위 줄에 넣고, 빈 줄이 없으면 가장 먼저 끝나는 줄에 넣는다.
+ */
+export function milestoneLanes(items: { x: number; w: number }[], maxLanes = 3, gap = 6): number[] {
+  const order = items.map((it, k) => ({ ...it, k })).sort((a, b) => a.x - b.x);
+  const ends: number[] = [];
+  const lane: number[] = new Array(items.length).fill(0);
+  for (const it of order) {
+    const left = it.x - it.w / 2, right = it.x + it.w / 2;
+    let l = ends.findIndex((e) => e + gap <= left);
+    if (l < 0) l = ends.length < maxLanes ? ends.length : ends.indexOf(Math.min(...ends));
+    ends[l] = right;
+    lane[it.k] = l;
+  }
+  return lane;
 }

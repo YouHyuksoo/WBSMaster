@@ -53,7 +53,7 @@ export const SLIDE_CSS = `
 .prs .gph{position:absolute;height:12px;color:#fff;font-weight:700;padding-left:6px;line-height:12px;font-size:10px;overflow:hidden;white-space:nowrap;border-right:2px solid #fff;box-sizing:border-box}
 .prs .gph.l0{top:2px;background:#404040}.prs .gph.l1{top:16px;background:#7F7F7F}
 .prs .gms{position:absolute;top:4px;width:9px;height:9px;background:#000;transform:translateX(-50%) rotate(45deg)}
-.prs .gmsl{position:absolute;top:15px;font-size:10px;white-space:nowrap;transform:translateX(-50%)}
+.prs .gmsl{position:absolute;top:15px;font-size:10px;line-height:12px;white-space:nowrap;transform:translateX(-50%)}
 .prs .gtoday{position:absolute;top:34px;bottom:0;width:2px;background:#FF0000;pointer-events:none}
 .prs .gtoday b{position:absolute;bottom:-14px;left:-24px;font-size:10px;color:#FF0000;white-space:nowrap;background:#fff}
 .prs .glgd{display:flex;gap:16px;font-size:10px;color:#333;margin-top:18px;padding-left:190px}
