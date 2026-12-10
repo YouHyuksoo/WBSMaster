@@ -130,6 +130,8 @@ export interface ProcessVerificationMaster {
   customerRequest: string | null;
   asIsCode: string | null;
   toBeCode: string | null;
+  /** SFR 번호(toBeCode)로 찾은 TO-BE 변화 유형 (목록 API 가 붙임, 저장하지 않음) */
+  changeTypes?: ("NEW" | "IMPROVE" | "KEEP" | "RETIRE")[];
   order: number;
   remarks: string | null;
   categoryId: string;

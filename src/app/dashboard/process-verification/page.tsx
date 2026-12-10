@@ -20,6 +20,7 @@ import type { ApplyChange } from "./components/ItemTable";
 import { useProject } from "@/contexts";
 import { Icon, Button, useToast, ConfirmModal } from "@/components/ui";
 import { ImportExcelModal, type ImportResult } from "@/components/common";
+import { CHANGE_TYPE_LABEL } from "@/lib/to-be/labels";
 import {
   ProcessVerificationCategory,
   ProcessVerificationMaster,
@@ -201,9 +202,12 @@ export default function ProcessVerificationPage() {
 
       if (res.ok) {
         const updatedMaster = await res.json();
+        // 변화유형은 목록 API 만 붙인다: SFR 번호가 그대로면 기존 값을 두고, 바뀌었으면 목록을 다시 받는다
+        const before = masters.find((m) => m.id === id);
         setMasters((prev) =>
-          prev.map((master) => (master.id === id ? updatedMaster : master))
+          prev.map((master) => (master.id === id ? { ...updatedMaster, changeTypes: master.changeTypes } : master))
         );
+        if (before && before.toBeCode !== updatedMaster.toBeCode) void loadMasters();
       }
     } catch (error) {
       console.error("마스터 업데이트 실패:", error);
@@ -306,8 +310,9 @@ export default function ProcessVerificationPage() {
       });
 
       if (res.ok) {
-        const newMaster = await res.json();
-        setMasters((prev) => [...prev, newMaster]);
+        await res.json();
+        // 새 행의 변화유형(SFR → TO-BE)은 목록 API 가 붙이므로 다시 받는다
+        void loadMasters();
         // 카테고리 카운트 업데이트
         loadCategories();
       } else {
@@ -365,6 +370,7 @@ export default function ProcessVerificationPage() {
       "제품유형": master.productType,
       "관리코드": master.managementCode,
       "AS-IS 관리번호": master.asIsCode || "",
+      "변화유형": (master.changeTypes ?? []).map((t) => CHANGE_TYPE_LABEL[t]).join(" · "),
       "TO-BE 관리번호": master.toBeCode || "",
       "구분": master.category,
       "관리 영역": master.managementArea,
@@ -388,6 +394,7 @@ export default function ProcessVerificationPage() {
       { wch: 10 }, // 제품유형
       { wch: 12 }, // 관리코드
       { wch: 15 }, // AS-IS 관리번호
+      { wch: 12 }, // 변화유형
       { wch: 15 }, // TO-BE 관리번호
       { wch: 15 }, // 구분
       { wch: 25 }, // 관리 영역

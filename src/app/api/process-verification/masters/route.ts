@@ -13,6 +13,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { changeTypeIndex, changeTypesOf } from "@/lib/to-be/change-types-by-sfr";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, assertProjectAccess } from "@/lib/auth";
 import { DEFAULT_BUSINESS_UNIT } from "@/constants/business-units";
@@ -104,7 +105,10 @@ export async function GET(request: NextRequest) {
       orderBy: [{ categoryRef: { order: "asc" } }, { order: "asc" }],
     });
 
-    return NextResponse.json(masters);
+    // 변화 유형: SFR 번호(toBeCode)로 TO-BE 업무를 찾아 붙인다 (기능추적표에 따로 저장하지 않음)
+    const toBe = await prisma.toBeItem.findMany({ where: { overview: { projectId } }, select: { sfrCodes: true, changeType: true } });
+    const index = changeTypeIndex(toBe);
+    return NextResponse.json(masters.map((m) => ({ ...m, changeTypes: changeTypesOf(m.toBeCode, index) })));
   } catch (error) {
     console.error("마스터 목록 조회 실패:", error);
     return NextResponse.json(
