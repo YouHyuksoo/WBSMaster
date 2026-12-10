@@ -39,7 +39,7 @@ export function PhasePanel({ projectId, settings, active }: P) {
   const ids = (phase: string) => map.find((m) => m.phase === phase)?.wbsIds ?? [];
   const set = (phase: (typeof PHASES)[number], wbsIds: string[]) => setMap([...map.filter((m) => m.phase !== phase), { phase, wbsIds }]);
   return (
-    <Panel id="phase" title="단계 배치" desc="1장 간트 위 단계 띠. 각 단계에 해당하는 WBS 를 고르면 그 기간 · 진척으로 그린다." active={active}>
+    <Panel id="phase" title="단계 배치" desc={'1장 간트 맨 위 "단계" 띠를 그린다. 단계마다 WBS 를 고르면, 고른 작업의 가장 이른 시작 ~ 가장 늦은 종료가 그 단계 띠의 기간이 된다. 모두 비우면 띠가 비고 확정이 막힌다.'} active={active}>
       {!settings.saved.setting && <p className="text-xs text-warning">아직 저장 전 초기값입니다. 확인 후 저장해야 보고서에 쓰입니다.</p>}
       {PHASES.map((ph) => (
         <div key={ph} className="grid grid-cols-[6rem_1fr] gap-3 items-start">
@@ -60,7 +60,7 @@ export function SprintPanel({ projectId, settings, active }: P) {
   const upd = (i: number, p: Partial<SprintSetting>) => setList(list.map((s, j) => (j === i ? { ...s, ...p } : s)));
   const tops = wbs.filter((w) => w.levelNumber <= 2).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }));
   return (
-    <Panel id="sprint" title="단기 프로젝트" desc="시연 개발처럼 마감이 따로 있는 WBS 묶음. 2장 작업별 진도 · D-day · 마감 마일스톤에 쓴다." active={active}>
+    <Panel id="sprint" title="단기 프로젝트" desc="시연 개발처럼 마감이 따로 있는 WBS 대분류. 이 아래 작업들로 1장 영역별 현황 · 2장 작업별 진도 · D-day · 마감 마일스톤을 만든다. 비우면 확정이 막힌다." active={active}>
       {!settings.saved.sprints && list.length > 0 && <p className="text-xs text-warning">아직 저장 전 초기값입니다.</p>}
       {list.map((s, i) => (
         <div key={i} className="space-y-2 rounded-lg border border-border dark:border-border-dark p-3">
@@ -100,7 +100,7 @@ export function MilestonePanel({ projectId, settings, active }: P) {
   useEffect(() => { setInc(settings.milestoneInclude); setExc(settings.milestoneExclude); }, [settings.milestoneInclude, settings.milestoneExclude]);
   const { run, pending } = useSaver(projectId, "마일스톤 설정을 저장했습니다.");
   return (
-    <Panel id="milestone" title="마일스톤" desc="시작일과 종료일이 같은 말단 WBS(킥오프 · 중간보고 등)는 자동으로 들어간다. 여기서 더하거나 뺀다." active={active}>
+    <Panel id="milestone" title="마일스톤" desc="1장 간트 마일스톤 줄. 시작일 = 종료일인 하루짜리 말단 WBS(킥오프 · 중간보고 등)는 자동으로 들어가니, 빠진 것은 더하고 필요 없는 것은 뺀다. 12개가 넘으면 글자가 겹쳐 경고가 뜬다." active={active}>
       <div className="grid grid-cols-[6rem_1fr] gap-3 items-start">
         <span className="pt-2 text-sm font-medium text-text dark:text-white">더하기</span>
         <WbsPicker items={wbs} value={inc} onChange={setInc} filter={(w) => !w.hasChildren} />

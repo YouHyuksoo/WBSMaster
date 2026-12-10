@@ -35,7 +35,7 @@ export function BaselinePanel({ projectId, active }: { projectId: string; active
     } catch (e) { toast.error(err(e)); }
   };
   return (
-    <Panel id="baseline" title="계획 기준" desc="계획 % · 판정의 잣대가 되는 WBS 일정 · 가중치 사본. WBS 가 바뀌어도 반영하기 전까지는 이전 기준으로 계산한다." active={active}>
+    <Panel id="baseline" title="계획 기준" desc={"계획 % · 판정을 재는 잣대(WBS 일정 · 가중치 사본). 확정 전에는 현재 WBS 로 계산하고 보고서에 \"기준 확정 전\"이 붙는다. 확정 뒤 WBS 가 바뀌면 사유 · 근거 회의와 함께 새 버전으로 남기고, 4장 계획 변경에 나간다."} active={active}>
       {!data ? <p className="text-sm text-text-secondary">불러오는 중...</p> : !data.current ? (
         <div className="flex items-center gap-3">
           <span className="text-sm text-text-secondary">아직 기준이 없습니다. 지금 WBS 를 처음 기준(v1)으로 확정합니다.</span>
@@ -86,7 +86,7 @@ export function ManualPanel({ projectId, currentWeek, active }: { projectId: str
     try { await save.mutateAsync(items); toast.success("지난 주차 실적을 저장했습니다."); } catch (e) { toast.error(err(e)); }
   };
   return (
-    <Panel id="manual" title="지난 주차 실적 (수기)" desc="확정본이 없는 지난 주차의 누계 실적 %. 주차별 진도 표 · 차트의 실적선에 쓴다. 확정한 주차는 확정본 숫자를 쓴다." active={active}>
+    <Panel id="manual" title="지난 주차 실적 (수기)" desc={'기록이 없는 지난 주차(확정본 없는 주)의 누계 실적 %. 1장 주차별 누계 진도 차트 · 2장 주차별 진도 표의 실적에 쓴다. 비우면 그 주는 "-"로 나간다. 확정한 주차는 확정본 숫자를 쓴다.'} active={active}>
       {weeks.length === 0 ? <p className="text-sm text-text-secondary">지난 주차가 없습니다.</p> : (
         <div className="flex flex-wrap gap-2">
           {weeks.map((w) => (

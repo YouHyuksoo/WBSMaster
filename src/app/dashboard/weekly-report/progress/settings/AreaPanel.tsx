@@ -50,7 +50,7 @@ export function AreaPanel({ projectId, settings, active }: { projectId: string; 
   };
 
   return (
-    <Panel id="area" title="문제 영역 · 작업별 영역" desc="작업 · 이슈 · 협의가 같이 쓰는 영역 목록. 1장 영역별 현황과 2장 작업별 진도가 이 배정으로 묶인다." active={active}>
+    <Panel id="area" title="문제 영역 · 작업별 영역" desc={'영역 목록은 작업 · 이슈 · 협의가 같이 쓴다. 단기 프로젝트 작업마다 영역을 고르면 1장 영역별 현황 · 2장 작업별 진도가 그 영역으로 묶이고, 안 고르면 "미분류"로 나간다. 인프라는 장비 구매 · 설치 · 셋팅 같은 물리 작업만.'} active={active}>
       {areas.length === 0 ? (
         <div className="flex items-center gap-3">
           <span className="text-sm text-text-secondary">영역이 없습니다.</span>

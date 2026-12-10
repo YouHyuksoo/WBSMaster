@@ -26,7 +26,7 @@ export function TitlePanel({ projectId, settings, active }: { projectId: string;
     catch (e) { toast.error(e instanceof Error ? e.message : "저장할 수 없습니다."); }
   };
   return (
-    <Panel id="title" title="보고서 제목" desc='예: "MES 고도화 / 고객사명" → 슬라이드 제목 "MES 고도화 진행 현황 / 고객사명"' active={active}>
+    <Panel id="title" title="보고서 제목" desc='모든 장 제목에 들어간다. 예: "MES 고도화 / 고객사명" → "MES 고도화 진행 현황 / 고객사명". 비우면 확정이 막힌다.' active={active}>
       <div className="flex gap-2">
         <input className={INPUT} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="사업명 / 고객사" />
         <Button variant="primary" size="sm" onClick={onSave} disabled={save.isPending}>저장</Button>
@@ -44,7 +44,7 @@ export function LogoPanel({ projectId, settings, active }: { projectId: string; 
     catch (e) { toast.error(e instanceof Error ? e.message : "로고를 올릴 수 없습니다."); }
   };
   return (
-    <Panel id="logo" title="로고" desc="슬라이드 왼쪽 아래에 들어가는 고객사 로고 (jpg · png · webp · gif, 2MB 이하)" active={active}>
+    <Panel id="logo" title="로고" desc="모든 장 왼쪽 아래에 들어가는 고객사 로고(jpg · png · webp · gif, 2MB 이하). 없으면 그 자리가 빈 채로 나간다." active={active}>
       <div className="flex items-center gap-4">
         {settings.logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
