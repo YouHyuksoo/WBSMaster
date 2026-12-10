@@ -52,8 +52,8 @@ export const STATUS_CONFIG = {
  * 오창 절곡 라인 문서(킥오프 v7 · 고객요구사항 · AS-IS 분석)의 설비 기준
  */
 export const TYPE_CONFIG = {
-  // 절곡 라인 (LBC 신규: 절곡융착 4 + 절곡 4)
-  BENDING_FUSION: { label: "절곡융착기", icon: "merge" },
+  // 절곡 라인 (LBC 신규: 광폭 4 + 절곡 4, 2026-12-10 절곡융착 → 광폭 용어 변경)
+  BENDING_FUSION: { label: "광폭기", icon: "merge" },
   BENDING: { label: "절곡기", icon: "turn_right" },
   AMR: { label: "AMR", icon: "smart_toy" },
 

@@ -24,7 +24,7 @@ export const HOLIDAY_TYPE: Record<HolidayType, string> = {
   MEETING: "회의", DEADLINE: "마감일", ONSITE_WORK: "상주근무", OTHER: "기타",
 };
 export const EQUIPMENT_TYPE: Record<EquipmentType, string> = {
-  BENDING_FUSION: "절곡융착기", BENDING: "절곡기", AMR: "AMR", FUSION: "융착기", EDGE: "엣지 설비", SURFACE_TREATMENT: "표면처리 설비",
+  BENDING_FUSION: "광폭기", BENDING: "절곡기", AMR: "AMR", FUSION: "융착기", EDGE: "엣지 설비", SURFACE_TREATMENT: "표면처리 설비",
   VISION_INSPECTION: "비전검사기", INSPECTION: "기타 검사장비", PLC: "PLC", OPC_SERVER: "OPC 서버", BARCODE_PRINTER: "바코드 발행기",
   PRINTER: "프린터", SCANNER: "스캐너", PDA: "PDA", PC: "PC · POP 단말", MACHINE: "기타 기계", DEVICE: "장치", CONVEYOR: "컨베이어", OTHER: "기타",
 };

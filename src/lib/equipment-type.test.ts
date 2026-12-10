@@ -50,6 +50,8 @@ describe("설비 타입 목록 동기화", () => {
 describe("inferEquipmentType", () => {
   it.each([
     ["절곡융착 1호기 (양극)", "BENDING_FUSION"],
+    ["광폭 1호기 (양극)", "BENDING_FUSION"],
+    ["광폭비전 카메라", "VISION_INSPECTION"],
     ["절곡 3호기 (음극)", "BENDING"],
     ["절곡비전 카메라", "VISION_INSPECTION"],
     ["융착다열 A01", "FUSION"],
