@@ -4,6 +4,7 @@
  */
 
 export { ToBeTable } from "./ToBeTable";
+export { ToBeFilterBar, EMPTY_TO_BE_FILTER, filterToBe, type ToBeFilter } from "./ToBeFilterBar";
 export { ToBeModal } from "./ToBeModal";
 export { FixEditor } from "./FixEditor";
 export { ProcessEditor } from "./ProcessEditor";

@@ -8,7 +8,8 @@
  * 1. "AS-IS에서 초안 만들기": 아직 TO-BE 에 연결되지 않은 AS-IS 업무를 1:1 로 복사한다 (다시 눌러도 중복 없음)
  * 2. 요약 줄: 전체 · 확정 · AS-IS 연결률 · SFR · WBS 미연결 건수 (미연결은 유지 · 폐지 제외, needsImplementation)
  * 3. 단위업무 설계(2단계)는 총괄표의 "단위업무 설계" 아이콘으로 들어간다
- * 4. Gap 분석 · 추적표(3단계)는 /api/to-be/analysis 를 한 번 받아 두 탭이 같이 쓴다. 엑셀은 추적표 탭에서 내려받는다
+ * 4. 총괄표 위 필터 줄(대분류 · 중분류 · 업무명 · 변화 유형)은 총괄표에만 건다. 요약 줄 숫자는 전체 기준
+ * 5. Gap 분석 · 추적표(3단계)는 /api/to-be/analysis 를 한 번 받아 두 탭이 같이 쓴다. 엑셀은 추적표 탭에서 내려받는다
  */
 "use client";
 
@@ -17,7 +18,7 @@ import { Button, ConfirmModal, Icon, useToast } from "@/components/ui";
 import { useProject } from "@/contexts";
 import { useCreateToBeItem, useDeleteToBeItem, useDraftToBeFromAsIs, useToBe, useToBeAnalysis, useUpdateToBeItem } from "@/hooks";
 import type { ToBeItemInput } from "@/lib/api";
-import { GapPanel, ToBeModal, ToBeTable, TraceTable } from "./components";
+import { EMPTY_TO_BE_FILTER, filterToBe, GapPanel, ToBeFilterBar, ToBeModal, ToBeTable, TraceTable, type ToBeFilter } from "./components";
 import { needsImplementation, type ToBeItem } from "./types";
 
 type Tab = "list" | "gap" | "trace";
@@ -41,6 +42,8 @@ export default function ToBePage() {
   const [deleting, setDeleting] = useState<ToBeItem | null>(null);
 
   const items = useMemo(() => data?.items ?? [], [data]);
+  const [filter, setFilter] = useState<ToBeFilter>(EMPTY_TO_BE_FILTER);
+  const shownItems = useMemo(() => filterToBe(items, filter), [items, filter]);
   const stats = useMemo(() => {
     const asIsTotal = data?.asIsOptions.length ?? 0;
     const linked = new Set(items.flatMap((i) => i.asIsItems.map((a) => a.id))).size;
@@ -131,7 +134,10 @@ export default function ToBePage() {
         ) : isLoading ? (
           <p className="text-sm text-text-secondary">불러오는 중...</p>
         ) : (
-          <ToBeTable items={items} onEdit={onEdit} onDelete={onDelete} />
+          <div className="space-y-3">
+            <ToBeFilterBar items={items} value={filter} onChange={setFilter} shown={shownItems.length} />
+            <ToBeTable items={shownItems} onEdit={onEdit} onDelete={onDelete} emptyMessage={items.length ? "필터에 맞는 TO-BE 업무가 없습니다." : undefined} />
+          </div>
         )
       ) : analysis.error ? (
         <p className="rounded-lg bg-error/10 p-4 text-sm text-error">{analysis.error instanceof Error ? analysis.error.message : "Gap 분석 · 추적표를 불러오지 못했습니다."}</p>
