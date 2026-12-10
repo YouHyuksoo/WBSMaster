@@ -28,6 +28,7 @@ import { refreshAfterServerWrite } from "@/lib/query-refresh";
 import { useState, useCallback, useMemo } from "react";
 import { VoiceIntakeModal } from "@/components/voice";
 import { utils, writeFile } from "xlsx";
+import { CHANGE_TYPE_LABEL } from "@/lib/to-be/labels";
 import { Icon, Button, Input, useToast, ConfirmModal } from "@/components/ui";
 import { useProject } from "@/contexts";
 import {
@@ -389,12 +390,14 @@ export default function CustomerRequirementsPage() {
       "적용방안": req.solution || "",
       "적용여부": APPLY_STATUS_CONFIG[req.applyStatus]?.label || req.applyStatus,
       "비고": req.remarks || "",
+      "To-Be 관리번호": req.toBeCode || "",
+      "변화유형": (req.changeTypes ?? []).map((t) => CHANGE_TYPE_LABEL[t]).join(" · "),
     }));
 
     const worksheet = utils.json_to_sheet(excelData);
     worksheet["!cols"] = [
       { wch: 6 }, { wch: 14 }, { wch: 12 }, { wch: 20 },
-      { wch: 40 }, { wch: 12 }, { wch: 10 }, { wch: 30 }, { wch: 10 }, { wch: 20 },
+      { wch: 40 }, { wch: 12 }, { wch: 10 }, { wch: 30 }, { wch: 10 }, { wch: 20 }, { wch: 16 }, { wch: 12 },
     ];
 
     const workbook = utils.book_new();

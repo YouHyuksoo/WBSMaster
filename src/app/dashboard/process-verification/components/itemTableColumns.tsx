@@ -8,7 +8,7 @@
  */
 import type { ColumnDef } from "@tanstack/react-table";
 import { Icon } from "@/components/ui";
-import { CHANGE_TYPE_CONFIG } from "@/app/dashboard/to-be/types";
+import { changeTypesColumn } from "@/app/dashboard/to-be/components/changeTypesColumn";
 import {
   getMasterApply, verificationStatusConfig,
   type ProcessVerificationMaster, type VerificationStatus,
@@ -58,17 +58,7 @@ export function createItemTableColumns(actions: ItemTableActions): ColumnDef<Pro
     textColumn("managementCode", "관리코드", 120),
     // 개발범위(요약) 연결 번호를 바로 보이게 관리코드 옆에 둔다 (2026-11-10)
     textColumn("asIsCode", "AS-IS 관리번호", 150),
-    { id: "changeTypes", header: "변화유형", size: 120, minSize: 100,
-      accessorFn: (item) => (item.changeTypes ?? []).map((t) => CHANGE_TYPE_CONFIG[t].label).join(" · "),
-      filterFn: (row, id, value) => !value || String(row.getValue(id)).split(" · ").includes(String(value)),
-      meta: { filterType: "select", filterPlaceholder: "변화유형 전체",
-        filterOptions: Object.values(CHANGE_TYPE_CONFIG).map(({ label }) => ({ value: label, label })) },
-      cell: ({ row }) => {
-        const types = row.original.changeTypes ?? [];
-        if (!types.length) return <span className="text-text-secondary text-xs" title="이 SFR 에 연결된 TO-BE 업무가 없습니다">-</span>;
-        return <div className="flex gap-1">{types.map((t) => <span key={t} className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-xs ${CHANGE_TYPE_CONFIG[t].className}`}><Icon name={CHANGE_TYPE_CONFIG[t].icon} size="xs" />{CHANGE_TYPE_CONFIG[t].label}</span>)}</div>;
-      },
-    },
+    changeTypesColumn<ProcessVerificationMaster>("이 SFR 에 연결된 TO-BE 업무가 없습니다"),
     textColumn("category", "구분", 100),
     textColumn("managementArea", "관리영역", 140),
     textColumn("detailItem", "세부항목", 160),

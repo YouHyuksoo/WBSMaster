@@ -1,13 +1,15 @@
 /**
  * @file src/app/dashboard/customer-requirements/components/customerRequirementColumns.tsx
- * @description 요구사항관리 DataGrid의 12개 컬럼과 기존 업무 동작을 정의합니다.
+ * @description 요구사항관리 DataGrid의 컬럼과 기존 업무 동작을 정의합니다.
  * 초보자 가이드:
  * - 상태는 원본 Enum 값으로 필터링하고 셀에서는 한글로 표시합니다.
  * - 긴 문구는 기존 HoverTooltip으로 전체 내용을 확인합니다.
+ * - 변화유형은 To-Be 관리번호로 찾은 TO-BE 변화 유형(읽기 전용)입니다.
  */
 import type { ColumnDef } from "@tanstack/react-table";
 import { Icon } from "@/components/ui";
 import { HoverTooltip } from "@/components/common";
+import { changeTypesColumn } from "@/app/dashboard/to-be/components/changeTypesColumn";
 import { APPLY_STATUS_CONFIG, type ApplyStatus, type CustomerRequirement } from "../types";
 
 export interface CustomerRequirementActions {
@@ -97,5 +99,6 @@ export function createCustomerRequirementColumns(actions: CustomerRequirementAct
     textColumn("requester", "요청자", 110),
     textColumn("remarks", "제약사항", 180, true),
     textColumn("toBeCode", "To-Be", 130),
+    changeTypesColumn<CustomerRequirement>("To-Be 관리번호가 비었거나 TO-BE 업무에 연결되지 않은 번호입니다"),
   ];
 }

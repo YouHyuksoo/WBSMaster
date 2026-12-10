@@ -1089,7 +1089,9 @@ export interface CustomerRequirement {
   solution?: string | null;    // 적용방안
   applyStatus: ApplyStatus;    // 적용여부
   remarks?: string | null;     // 비고
-  toBeCode?: string | null;    // To-Be 관리번호
+  toBeCode?: string | null;    // To-Be 관리번호 (요구 번호 SFR-001 · INR-008 또는 TO-BE 번호 TB-045, 쉼표로 여러 개)
+  /** To-Be 관리번호로 찾은 TO-BE 변화 유형 (목록 API 가 붙임, 저장하지 않음) */
+  changeTypes?: ("NEW" | "IMPROVE" | "KEEP" | "RETIRE")[];
   completeDate?: string | null; // 요청처리완료 일자
   createdAt: string;
   updatedAt: string;

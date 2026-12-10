@@ -11,6 +11,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { changeTypeIndex, changeTypesOf } from "@/lib/to-be/change-types-by-sfr";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, assertProjectAccess } from "@/lib/auth";
 
@@ -69,7 +70,14 @@ export async function GET(request: NextRequest) {
       ],
     });
 
-    return NextResponse.json(requirements);
+    // 변화유형: To-Be 관리번호(요구 번호 · TO-BE 번호)로 TO-BE 업무를 찾아 붙인다 (저장하지 않음)
+    const projectIds = [...new Set(requirements.map((r) => r.projectId))];
+    const toBe = await prisma.toBeItem.findMany({
+      where: { overview: { projectId: { in: projectIds } } },
+      select: { sfrCodes: true, changeType: true, toBeManagementNo: true, overview: { select: { projectId: true } } },
+    });
+    const indexes = new Map(projectIds.map((pid) => [pid, changeTypeIndex(toBe.filter((t) => t.overview.projectId === pid))]));
+    return NextResponse.json(requirements.map((r) => ({ ...r, changeTypes: changeTypesOf(r.toBeCode, indexes.get(r.projectId)!) })));
   } catch (error) {
     console.error("고객요구사항 목록 조회 실패:", error);
     return NextResponse.json(

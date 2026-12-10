@@ -247,7 +247,8 @@ export function CustomerRequirementModal({
                 type="text"
                 value={formData.toBeCode}
                 onChange={(e) => handleChange("toBeCode", e.target.value)}
-                placeholder="예: TOBE_00001"
+                placeholder="예: SFR-001 (여러 개는 쉼표)"
+                title="요구 번호(SFR-001 · INR-008)나 TO-BE 번호(TB-045). 목록의 변화유형이 이 번호로 TO-BE 를 찾아 정해진다"
                 className={`${FIELD} ${FIELD_BORDER}`}
               />
             </div>
