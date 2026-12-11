@@ -46,6 +46,7 @@ export const MENU_REGISTRY: readonly MenuLeaf[] = [
   { code: "CUSTOMER_REQ", label: "요구사항관리", icon: "contact_page", href: "/dashboard/customer-requirements" },
   { code: "FIELD_ISSUE", label: "이슈사항관리", icon: "support_agent", href: "/dashboard/field-issues" },
   { code: "DISCUSSION", label: "협의요청관리", icon: "forum", href: "/dashboard/discussion-items" },
+  { code: "WHITEBOARD", label: "화이트보드", icon: "developer_board", href: "/dashboard/whiteboard" },
   { code: "PROCESS_VERIFICATION", label: "업무기능추적표", icon: "fact_check", href: "/dashboard/process-verification" },
   { code: "EQUIPMENT", label: "공정설비구성", icon: "precision_manufacturing", href: "/dashboard/equipment", filled: true },
   { code: "WEEKLY_REPORT", label: "주간 업무보고", icon: "assignment", href: "/dashboard/weekly-report" },
@@ -74,7 +75,7 @@ export const DEFAULT_MENU_LAYOUT: readonly DefaultCategory[] = [
   {
     code: ROOT_CATEGORY, label: "메뉴", icon: null,
     menus: ["DASHBOARD", "WBS", "MILESTONE", "PROGRESS_RISK", "TASK", "SCHEDULE", "INTERVIEW", "MEETING_MINUTE", "AS_IS", "TO_BE",
-      "CUSTOMER_REQ", "FIELD_ISSUE", "DISCUSSION", "PROCESS_VERIFICATION", "EQUIPMENT", "WEEKLY_REPORT", "DOCUMENT", "AI_CHAT"],
+      "CUSTOMER_REQ", "FIELD_ISSUE", "DISCUSSION", "WHITEBOARD", "PROCESS_VERIFICATION", "EQUIPMENT", "WEEKLY_REPORT", "DOCUMENT", "AI_CHAT"],
   },
   {
     code: "SYSTEM", label: "시스템관리", icon: "admin_panel_settings",
