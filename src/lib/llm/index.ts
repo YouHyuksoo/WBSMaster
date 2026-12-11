@@ -27,7 +27,7 @@ import {
 } from "./schema-info";
 import type { LLMConfig } from "./config";
 import { withRateLimitRetry } from "./retry";
-import { LLMClient } from "./client-base";
+import { LLMClient, type LLMImage } from "./client-base";
 import { OpenAICompatibleClient } from "./clients/openai-compatible";
 import { ChatGptClient } from "./clients/chatgpt";
 import { FallbackClient, fallbackFromEnv } from "./clients/fallback";
@@ -198,8 +198,17 @@ class RateLimitRetryClient extends LLMClient {
     return this.inner.supportsTools;
   }
 
+  /** 안쪽 클라이언트가 그림을 받으면 그대로 받는다 (빠뜨리면 화이트보드가 그림을 못 보낸다) */
+  get supportsImages(): boolean {
+    return this.inner.supportsImages;
+  }
+
   generate(prompt: string, systemPrompt?: string): Promise<string> {
     return withRateLimitRetry(() => this.run(() => this.inner.generate(prompt, systemPrompt)));
+  }
+
+  generateWithImages(prompt: string, systemPrompt: string, images: LLMImage[]): Promise<string> {
+    return withRateLimitRetry(() => this.run(() => this.inner.generateWithImages(prompt, systemPrompt, images)));
   }
 
   chatWithTools(messages: ChatMessage[], tools: ToolDefinition[]): Promise<ToolTurn> {
