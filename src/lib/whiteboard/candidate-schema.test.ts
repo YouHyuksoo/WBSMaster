@@ -55,6 +55,11 @@ describe("missingFields", () => {
   it("협의요청 단계는 정해진 값만", () => {
     expect(missingFields("DISCUSSION", { title: "x", stage: "기획", options: [{ label: "A" }, { label: "B" }] })).toEqual(["stage"]);
   });
+  it("회의록은 목적 · 일자(YYYY-MM-DD) · 내용 항목 1줄 이상이 필수", () => {
+    expect(missingFields("MEETING_MINUTE", { title: "주간회의", meetingDate: "2026-12-10", items: [{ content: "라벨 수정" }] })).toEqual([]);
+    expect(missingFields("MEETING_MINUTE", { title: "주간회의", meetingDate: "12/10", items: [{ content: "" }] })).toEqual(["meetingDate", "items"]);
+  });
+
   it("요구사항은 기능명 · 내용이 필수, 기타는 필수 없음", () => {
     expect(missingFields("REQUIREMENT", { functionName: "  " })).toEqual(["functionName", "content"]);
     expect(missingFields("NONE", {})).toEqual([]);

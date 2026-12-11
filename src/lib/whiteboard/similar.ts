@@ -31,6 +31,9 @@ async function titlesOf(projectId: string, type: CandidateType): Promise<Similar
     case "TASK":
       return (await prisma.task.findMany({ where: { projectId }, select: { id: true, title: true } }))
         .map((r) => ({ type, id: r.id, code: null, title: r.title }));
+    case "MEETING_MINUTE":
+      return (await prisma.meetingMinute.findMany({ where: { projectId }, select: { id: true, code: true, title: true } }))
+        .map((r) => ({ type, id: r.id, code: r.code, title: r.title }));
     default:
       return [];
   }

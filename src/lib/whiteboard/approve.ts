@@ -6,7 +6,7 @@
  *   2분 넘게 APPROVING 으로 남은 후보(멈춤)는 다시 승인하거나 버릴 수 있다 (등록 도중 서버가 꺼진 경우).
  *   필수 누락 · 등록 실패면 PENDING 으로 되돌린다. 항목은 만들어졌는데 완료 표시만 실패하면 되돌리지 않는다
  *   (되돌리면 다시 승인할 때 같은 항목이 두 건 생긴다). 완료 표시 · 되돌리기는 내 선점(claimedAt)일 때만 한다.
- * - 등록은 각 화면과 같은 서비스(번호 부여 · 알림)를 쓴다: 요구사항 · 이슈사항 · 협의요청 · TASK.
+ * - 등록은 각 화면과 같은 서비스(번호 부여 · 알림)를 쓴다: 요구사항 · 이슈사항 · 협의요청 · TASK · 회의록.
  * - approveRun: 그 실행 묶음의 PENDING 후보만 (기타 제외). 다른 실행의 후보는 건드리지 않는다.
  * - editCandidate: PENDING 만 고칠 수 있다. 유형을 바꾸면 새 유형의 허용 필드만 남긴다.
  */
@@ -16,6 +16,7 @@ import { createFieldIssue } from "@/lib/services/fieldIssueService";
 import { createTask } from "@/lib/services/taskService";
 import { createDiscussionItem } from "@/lib/services/discussionItemService";
 import { createCustomerRequirement } from "@/lib/services/customerRequirementService";
+import { createMeetingMinute } from "@/lib/services/meetingMinuteService";
 import { WhiteboardError } from "./errors";
 import { CANDIDATE_TYPES, FIELD_LABELS, PRIORITIES, missingFields, pickFields, type CandidateType } from "./candidate-schema";
 
@@ -27,6 +28,7 @@ export const ENTITY_LINKS: Record<Exclude<CandidateType, "NONE">, string> = {
   FIELD_ISSUE: "/dashboard/field-issues",
   DISCUSSION: "/dashboard/discussion-items",
   TASK: "/dashboard/kanban",
+  MEETING_MINUTE: "/dashboard/meeting-minutes",
 };
 
 const CLAIM_TIMEOUT_MS = 2 * 60 * 1000;
@@ -65,6 +67,16 @@ async function register(type: CandidateType, projectId: string, f: Record<string
       const r = await createTask({ title: str(f.title)!, description: str(f.description), projectId, creatorId: user.id, creatorName: user.name ?? undefined, ...(assigneeId ? { assigneeId } : {}), priority: priority(f.priority), startDate: date(f.startDate), dueDate: date(f.dueDate) });
       if (!r.success || !r.task) return fail({ error: r.error });
       return { id: r.task.id, code: null, title: r.task.title };
+    }
+    case "MEETING_MINUTE": {
+      const items = (Array.isArray(f.items) ? f.items : []).map((i) => i as Record<string, unknown>)
+        .filter((i) => str(i?.content)).map((i) => ({ content: str(i.content), assignee: str(i.assignee) ?? null, dueDate: str(i.dueDate) ?? null }));
+      const r = await createMeetingMinute(projectId, {
+        title: str(f.title), meetingDate: date(f.meetingDate), startTime: str(f.startTime), endTime: str(f.endTime),
+        location: str(f.location), author: str(f.author) ?? user.name ?? undefined, attendees: str(f.attendees), remarks: str(f.remarks), items,
+      });
+      if (!r.success) return fail(r);
+      return { id: r.data.id, code: r.data.code, title: r.data.title };
     }
     default:
       throw new WhiteboardError("기타 후보는 등록하지 않습니다.");

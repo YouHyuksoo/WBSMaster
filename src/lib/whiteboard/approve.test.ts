@@ -14,12 +14,14 @@ const svc = vi.hoisted(() => ({
   createTask: vi.fn(async () => ({ success: true, task: { id: "t1", title: "수정" } })),
   createDiscussionItem: vi.fn(),
   createCustomerRequirement: vi.fn(),
+  createMeetingMinute: vi.fn(async () => ({ success: true, data: { id: "mm1", code: "20261210-001", title: "주간회의" } })),
 }));
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
 vi.mock("@/lib/services/fieldIssueService", () => ({ createFieldIssue: svc.createFieldIssue }));
 vi.mock("@/lib/services/taskService", () => ({ createTask: svc.createTask }));
 vi.mock("@/lib/services/discussionItemService", () => ({ createDiscussionItem: svc.createDiscussionItem }));
 vi.mock("@/lib/services/customerRequirementService", () => ({ createCustomerRequirement: svc.createCustomerRequirement }));
+vi.mock("@/lib/services/meetingMinuteService", () => ({ createMeetingMinute: svc.createMeetingMinute }));
 
 import { approveCandidate, approveRun, discardCandidate } from "./approve";
 
@@ -70,6 +72,19 @@ describe("approveCandidate", () => {
     db.whiteboardCandidate.findUniqueOrThrow.mockResolvedValue(cand({ type: "TASK", fields: { title: "수정", assigneeName: "김재욱" } }));
     await approveCandidate("c1", me);
     expect((svc.createTask.mock.calls as unknown as Record<string, unknown>[][])[0][0]).toMatchObject({ assigneeId: "m1" });
+  });
+});
+
+describe("approveCandidate 회의록", () => {
+  it("회의록은 빈 내용 항목을 빼고 회의록 서비스로 등록, 작성자가 비면 승인한 사람", async () => {
+    db.whiteboardCandidate.findUniqueOrThrow.mockResolvedValue(cand({ type: "MEETING_MINUTE", fields: {
+      title: "주간회의", meetingDate: "2026-12-10", startTime: "10:00", items: [{ content: "라벨 수정", assignee: "유혁수", dueDate: "12/15" }, { content: " " }],
+    } }));
+    await expect(approveCandidate("c1", me)).resolves.toMatchObject({ entityType: "MEETING_MINUTE", entityCode: "20261210-001", link: "/dashboard/meeting-minutes" });
+    expect((svc.createMeetingMinute.mock.calls as unknown as [string, Record<string, unknown>][])[0]).toEqual(["pj", expect.objectContaining({
+      title: "주간회의", meetingDate: "2026-12-10", startTime: "10:00", author: "나",
+      items: [{ content: "라벨 수정", assignee: "유혁수", dueDate: "12/15" }],
+    })]);
   });
 });
 

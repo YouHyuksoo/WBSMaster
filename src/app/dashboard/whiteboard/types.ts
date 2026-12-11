@@ -15,6 +15,7 @@ export const TYPE_STYLE: Record<CandidateType, { label: string; icon: string; ch
   FIELD_ISSUE: { label: "이슈사항", icon: "support_agent", chip: "bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/40", bar: "border-l-red-500" },
   DISCUSSION: { label: "협의요청", icon: "forum", chip: "bg-violet-500/10 text-violet-700 dark:text-violet-300 border-violet-500/40", bar: "border-l-violet-500" },
   TASK: { label: "TASK", icon: "view_kanban", chip: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/40", bar: "border-l-blue-500" },
+  MEETING_MINUTE: { label: "회의록", icon: "event_note", chip: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/40", bar: "border-l-emerald-500" },
   NONE: { label: "기타", icon: "inventory_2", chip: "bg-slate-500/10 text-slate-600 dark:text-slate-300 border-slate-500/40", bar: "border-l-slate-400" },
 };
 
@@ -33,6 +34,7 @@ export const ENTITY_HREF: Record<string, string> = {
   FIELD_ISSUE: "/dashboard/field-issues",
   DISCUSSION: "/dashboard/discussion-items",
   TASK: "/dashboard/kanban",
+  MEETING_MINUTE: "/dashboard/meeting-minutes",
 };
 
 export const fmtTime = (d: string | Date) => {

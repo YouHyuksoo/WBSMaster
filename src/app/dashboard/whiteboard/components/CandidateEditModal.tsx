@@ -5,6 +5,7 @@
  * - 필드 목록은 FIELD_SPECS(서버 검사와 같은 표)를 따른다. 필수는 * 표시.
  * - 협의요청 선택지는 2개 이상 (협의요청 등록 규칙). 날짜는 YYYY-MM-DD.
  * - 유형을 바꾸면 새 유형에 없는 필드는 저장할 때 서버가 버린다.
+ * - 회의록은 내용 항목(내용 · 담당자 · 일정)을 줄 단위로 고친다. 내용이 1줄 이상 있어야 승인된다.
  */
 "use client";
 
@@ -15,11 +16,13 @@ import { TYPE_STYLE, type CandidateView } from "../types";
 
 const STAGE_LABEL: Record<string, string> = { ANALYSIS: "분석", DESIGN: "설계", IMPLEMENTATION: "구현", TESTING: "테스트", OPERATION: "운영" };
 const PRIORITY_LABEL: Record<string, string> = { LOW: "낮음", MEDIUM: "보통", HIGH: "높음" };
-const DATE_KEYS = new Set(["requestDate", "targetDate", "dueDate", "startDate"]);
-const LONG_KEYS = new Set(["content", "description"]);
+const DATE_KEYS = new Set(["requestDate", "targetDate", "dueDate", "startDate", "meetingDate"]);
+const TIME_KEYS = new Set(["startTime", "endTime"]);
+const LONG_KEYS = new Set(["content", "description", "attendees", "remarks"]);
 const FIELD = "w-full px-3 py-2 rounded-lg bg-surface dark:bg-background-dark border border-border dark:border-border-dark text-sm text-text dark:text-white";
 
 type Option = { label: string; description?: string };
+type MinuteItem = { content: string; assignee?: string; dueDate?: string };
 
 interface Props {
   candidate: CandidateView;
@@ -62,10 +65,25 @@ export function CandidateEditModal({ candidate, saving, onClose, onSave }: Props
         <button type="button" className="text-xs text-primary hover:underline" onClick={() => set("options", [...list, { label: "" }])}>선택지 추가</button>
       </div>;
     }
+    if (k === "items") {
+      const list = (Array.isArray(v) && v.length ? v : [{ content: "" }]) as MinuteItem[];
+      const update = (i: number, patch: Partial<MinuteItem>) => set("items", list.map((o, j) => (j === i ? { ...o, ...patch } : o)));
+      return <div className="space-y-2">
+        {list.map((o, i) => (
+          <div key={i} className="grid grid-cols-[1fr_8rem_7rem_auto] gap-2">
+            <textarea aria-label={`항목 ${i + 1} 내용`} className={`${FIELD} min-h-10 field-sizing-content`} value={o.content ?? ""} onChange={(e) => update(i, { content: e.target.value })} />
+            <input aria-label={`항목 ${i + 1} 담당자`} className={FIELD} placeholder="담당자" value={o.assignee ?? ""} onChange={(e) => update(i, { assignee: e.target.value })} />
+            <input aria-label={`항목 ${i + 1} 일정`} className={FIELD} placeholder="일정" value={o.dueDate ?? ""} onChange={(e) => update(i, { dueDate: e.target.value })} />
+            <button type="button" aria-label={`항목 ${i + 1} 빼기`} className="text-xs text-text-secondary hover:text-red-500" onClick={() => set("items", list.filter((_, j) => j !== i))}>빼기</button>
+          </div>
+        ))}
+        <button type="button" className="text-xs text-primary hover:underline" onClick={() => set("items", [...list, { content: "" }])}>항목 추가</button>
+      </div>;
+    }
     if (LONG_KEYS.has(k)) {
       return <textarea aria-label={FIELD_LABELS[k]} className={`${FIELD} min-h-24 field-sizing-content`} value={String(v ?? "")} onChange={(e) => set(k, e.target.value)} />;
     }
-    return <input aria-label={FIELD_LABELS[k]} type={DATE_KEYS.has(k) ? "date" : "text"} className={FIELD} value={String(v ?? "")} onChange={(e) => set(k, e.target.value)} />;
+    return <input aria-label={FIELD_LABELS[k]} type={DATE_KEYS.has(k) ? "date" : TIME_KEYS.has(k) ? "time" : "text"} className={FIELD} value={String(v ?? "")} onChange={(e) => set(k, e.target.value)} />;
   };
 
   return (

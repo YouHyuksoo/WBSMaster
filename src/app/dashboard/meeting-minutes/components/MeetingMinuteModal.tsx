@@ -15,6 +15,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { Icon, Button } from "@/components/ui";
 import { MeetingItemsEditor } from "./MeetingItemsEditor";
 import { toFormData, type MeetingMinute, type MeetingMinuteFormData } from "../types";
+import { WhiteboardEvidence } from "@/components/whiteboard/WhiteboardEvidence";
 
 interface MeetingMinuteModalProps {
   isOpen: boolean;
@@ -117,6 +118,8 @@ function ModalBody({ minute, draft, onClose, onSubmit }: MeetingMinuteModalProps
           </Field>
 
           {error && <p className="text-sm text-error">{error}</p>}
+
+          {minute && <WhiteboardEvidence entityType="MEETING_MINUTE" entityId={minute.id} />}
 
           <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-700">
             <Button type="button" variant="outline" onClick={onClose}>

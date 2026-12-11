@@ -10,10 +10,11 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { whiteboardApi } from "@/lib/whiteboard/client";
+import type { CandidateType } from "@/lib/whiteboard/candidate-schema";
 
 const KIND_ICON: Record<string, string> = { TEXT: "chat", IMAGE: "image", FILE: "description" };
 
-export function WhiteboardEvidence({ entityType, entityId }: { entityType: "REQUIREMENT" | "FIELD_ISSUE" | "DISCUSSION" | "TASK"; entityId: string }) {
+export function WhiteboardEvidence({ entityType, entityId }: { entityType: Exclude<CandidateType, "NONE">; entityId: string }) {
   const { data } = useQuery({
     queryKey: ["whiteboard-evidence", entityType, entityId],
     queryFn: () => whiteboardApi.evidence(entityType, entityId),

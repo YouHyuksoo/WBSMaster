@@ -1,6 +1,6 @@
 /**
  * @file src/app/api/whiteboard/evidence/route.ts
- * @description 등록된 항목(요구사항 · 이슈사항 · 협의요청 · TASK)의 화이트보드 근거 조각 목록입니다.
+ * @description 등록된 항목(요구사항 · 이슈사항 · 협의요청 · TASK · 회의록)의 화이트보드 근거 조각 목록입니다.
  * 초보자 가이드:
  * - GET ?entityType=FIELD_ISSUE&entityId=... → [{ pieceId, kind, label, quote }]. 근거가 없으면 [].
  * - 근거를 만든 후보의 프로젝트로 assertProjectAccess 를 검사한다.
