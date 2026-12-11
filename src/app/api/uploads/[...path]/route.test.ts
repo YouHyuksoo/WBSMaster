@@ -9,7 +9,7 @@ vi.mock("fs/promises", () => ({ readFile: vi.fn(async () => Buffer.from("image")
 import { readFile } from "fs/promises";
 import { GET } from "./route";
 beforeEach(() => vi.clearAllMocks());
-it.each([["private", "chat", "sample.png"], ["avatars", "..", "private", "chat", "sample.png"]])("비공개 경로는 확장자가 이미지여도 차단한다: %j", async (...segments) => {
+it.each([["private", "chat", "sample.png"], ["private", "whiteboard", "piece.png"], ["avatars", "..", "private", "chat", "sample.png"]])("비공개 경로는 확장자가 이미지여도 차단한다: %j", async (...segments) => {
   const result = await GET({} as never, { params: Promise.resolve({ path: segments }) });
   expect(result.status).toBe(404); expect(readFile).not.toHaveBeenCalled();
 });
