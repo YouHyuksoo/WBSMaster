@@ -55,4 +55,22 @@ describe("FallbackClient", () => {
     const c = new FallbackClient(fail(new Error("400 bad request")), ok("대체 답"));
     await expect(c.generate("q")).rejects.toThrow("400 bad request");
   });
+
+  it("generateWithImages 도 대체 제공자로 같은 그림을 넘긴다", async () => {
+    const seen: unknown[] = [];
+    class ImgFake extends Fake {
+      get supportsImages() { return true; }
+      async generateWithImages(p: string, s: string, images: { mimeType: string; base64: string; label: string }[]) { seen.push(images); return "그림 답"; }
+    }
+    const primary = fail(new ChatGptAuthError("RELOGIN_REQUIRED", "만료"));
+    const c = new FallbackClient(primary, new ImgFake(async () => "x"));
+    const imgs = [{ mimeType: "image/png", base64: "AAA", label: "p1" }];
+    await expect(c.generateWithImages("q", "s", imgs)).resolves.toBe("그림 답");
+    expect(seen).toEqual([imgs]);
+    expect(c.usedFallback).toBe(true);
+  });
+
+  it("기본 클라이언트는 그림을 지원하지 않는다 (supportsImages=false)", () => {
+    expect(ok("x").supportsImages).toBe(false);
+  });
 });

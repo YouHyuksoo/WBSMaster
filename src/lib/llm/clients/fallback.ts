@@ -11,7 +11,7 @@
  * - 대체 제공자가 없으면 관리자에게 재로그인을 요청하라는 안내 오류를 던진다.
  */
 
-import { LLMClient } from "../client-base";
+import { LLMClient, type LLMImage } from "../client-base";
 import { ChatGptAuthError } from "../chatgpt/token-store";
 import { isRateLimitError } from "../retry";
 import type { ChatMessage, ToolDefinition, ToolTurn } from "../tool-calling";
@@ -50,8 +50,16 @@ export class FallbackClient extends LLMClient {
     }
   }
 
+  get supportsImages(): boolean {
+    return this.primary.supportsImages;
+  }
+
   generate(prompt: string, systemPrompt?: string): Promise<string> {
     return this.run((c) => c.generate(prompt, systemPrompt));
+  }
+
+  generateWithImages(prompt: string, systemPrompt: string, images: LLMImage[]): Promise<string> {
+    return this.run((c) => c.generateWithImages(prompt, systemPrompt, images));
   }
 
   chatWithTools(messages: ChatMessage[], tools: ToolDefinition[]): Promise<ToolTurn> {

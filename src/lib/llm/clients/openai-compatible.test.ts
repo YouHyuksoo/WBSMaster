@@ -64,4 +64,17 @@ describe("OpenAICompatibleClient.chatWithTools", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("slow down", { status: 429 })));
     await expect(client().chatWithTools([{ role: "user", content: "x" }], [])).rejects.toThrow(/429/);
   });
+
+  it("generateWithImages: user content 를 text + image_url 부분으로 보낸다", async () => {
+    const f = mockFetch({ content: "ok" });
+    const c = client();
+    expect(c.supportsImages).toBe(true);
+    await expect(c.generateWithImages("분류해", "sys", [{ mimeType: "image/png", base64: "AAA", label: "p1" }])).resolves.toBe("ok");
+    const body = JSON.parse((f.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
+    expect(body.messages[0]).toEqual({ role: "system", content: "sys" });
+    expect(body.messages[1].content).toEqual([
+      { type: "text", text: "분류해" },
+      { type: "image_url", image_url: { url: "data:image/png;base64,AAA" } },
+    ]);
+  });
 });

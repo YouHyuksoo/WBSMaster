@@ -12,7 +12,7 @@
  * - 형식 근거: chatgpt/constants.ts 주석, 원문 __fixtures__/chatgpt-*.txt
  */
 
-import { LLMClient } from "../client-base";
+import { LLMClient, type LLMImage } from "../client-base";
 import { CHATGPT_ACCOUNT_ID_HEADER, CHATGPT_API_BASE } from "../chatgpt/constants";
 import { ChatGptAuthError, getValidAccessToken } from "../chatgpt/token-store";
 import type { ChatMessage, ToolCall, ToolDefinition, ToolTurn } from "../tool-calling";
@@ -31,6 +31,28 @@ function toInput(messages: ChatMessage[]): unknown[] {
     }
   }
   return input;
+}
+
+/** 마지막 사용자 메시지에 그림(input_image, data URL)을 덧붙인다 */
+function withImages(input: unknown[], images: LLMImage[]): unknown[] {
+  if (!images.length) return input;
+  for (let i = input.length - 1; i >= 0; i--) {
+    const m = input[i] as { type?: string; role?: string; content?: unknown[] };
+    if (m.type === "message" && m.role === "user" && Array.isArray(m.content)) {
+      m.content.push(...images.map((img) => ({ type: "input_image", image_url: `data:${img.mimeType};base64,${img.base64}` })));
+      break;
+    }
+  }
+  return input;
+}
+
+function textOf(output: OutputItem[]): string {
+  return output
+    .filter((o) => o.type === "message")
+    .flatMap((o) => o.content ?? [])
+    .filter((c) => c.type === "output_text")
+    .map((c) => c.text ?? "")
+    .join("");
 }
 
 /** SSE 본문(또는 JSON)에서 최종 output 항목을 꺼낸다 */
@@ -58,14 +80,18 @@ export class ChatGptClient extends LLMClient {
     return true;
   }
 
-  private async call(messages: ChatMessage[], tools: ToolDefinition[]): Promise<OutputItem[]> {
+  get supportsImages(): boolean {
+    return true;
+  }
+
+  private async call(messages: ChatMessage[], tools: ToolDefinition[], images: LLMImage[] = []): Promise<OutputItem[]> {
     const { accessToken, accountId } = await getValidAccessToken();
     const instructions =
       messages.filter((m) => m.role === "system").map((m) => m.content).join("\n\n") || "WBS Master 업무 어시스턴트. 한국어로 답한다.";
     const body: Record<string, unknown> = {
       model: this.config.model,
       instructions,
-      input: toInput(messages),
+      input: withImages(toInput(messages), images),
       store: false,
       stream: true,
     };
@@ -103,6 +129,11 @@ export class ChatGptClient extends LLMClient {
       .map((o) => ({ id: o.call_id ?? "", name: o.name ?? "", arguments: o.arguments ?? "{}" }));
     if (calls.length) return { type: "tool_calls", calls, ...(text ? { content: text } : {}) };
     return { type: "text", content: text };
+  }
+
+  async generateWithImages(prompt: string, systemPrompt: string, images: LLMImage[]): Promise<string> {
+    const messages: ChatMessage[] = [{ role: "system", content: systemPrompt }, { role: "user", content: prompt }];
+    return textOf(await this.call(messages, [], images));
   }
 
   async generate(prompt: string, systemPrompt?: string): Promise<string> {

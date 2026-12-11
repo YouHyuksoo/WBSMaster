@@ -99,4 +99,17 @@ describe("ChatGptClient", () => {
     expect(err).toBeInstanceOf(ChatGptAuthError);
     expect(err.code).toBe("RELOGIN_REQUIRED");
   });
+
+  it("generateWithImages: 글 다음에 그림을 input_image(data URL)로 보낸다", async () => {
+    const f = mockFetch(fixture("a"));
+    const c = client();
+    expect(c.supportsImages).toBe(true);
+    await c.generateWithImages("분류해", "sys", [{ mimeType: "image/png", base64: "AAA", label: "p1" }]);
+    const r = reqOf(f);
+    expect(r.body.instructions).toBe("sys");
+    expect(r.body.input[0].content).toEqual([
+      { type: "input_text", text: "분류해" },
+      { type: "input_image", image_url: "data:image/png;base64,AAA" },
+    ]);
+  });
 });

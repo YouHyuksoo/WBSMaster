@@ -10,7 +10,7 @@
  * - chatWithTools: ChatMessage ↔ chat completions messages/tool_calls 변환
  */
 
-import { LLMClient } from "../client-base";
+import { LLMClient, type LLMImage } from "../client-base";
 import type { LLMConfig } from "../config";
 import type { ChatMessage, ToolDefinition, ToolTurn } from "../tool-calling";
 
@@ -59,6 +59,19 @@ export class OpenAICompatibleClient extends LLMClient {
     }
     const data = await response.json();
     return data.choices?.[0]?.message ?? {};
+  }
+
+  get supportsImages(): boolean {
+    return true;
+  }
+
+  async generateWithImages(prompt: string, systemPrompt: string, images: LLMImage[]): Promise<string> {
+    const content = [
+      { type: "text", text: prompt },
+      ...images.map((img) => ({ type: "image_url", image_url: { url: `data:${img.mimeType};base64,${img.base64}` } })),
+    ];
+    const message = await this.post({ messages: [{ role: "system", content: systemPrompt }, { role: "user", content }] });
+    return typeof message.content === "string" ? message.content : "";
   }
 
   async generate(prompt: string, systemPrompt?: string): Promise<string> {
