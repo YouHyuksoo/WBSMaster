@@ -14,6 +14,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { changeTypeIndex, changeTypesOf } from "@/lib/to-be/change-types-by-sfr";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, assertProjectAccess } from "@/lib/auth";
+import { createCustomerRequirement } from "@/lib/services/customerRequirementService";
 
 /**
  * 고객요구사항 목록 조회
@@ -97,118 +98,20 @@ export async function POST(request: NextRequest) {
     if (error) return error;
 
     const body = await request.json();
-    const {
-      projectId,
-      category,
-      functionName,
-      content,
-      requestDate,
-      requester,
-      solution,
-      applyStatus,
-      remarks,
-      toBeCode,
-    } = body;
+    const { projectId, category, functionName, content, requestDate, requester, solution, applyStatus, remarks, toBeCode } = body;
 
     // 필수 값 검증
     if (!projectId) {
-      return NextResponse.json(
-        { error: "프로젝트 ID는 필수입니다." },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "프로젝트 ID는 필수입니다." }, { status: 400 });
     }
 
     const denied = await assertProjectAccess(projectId, user!);
     if (denied) return denied;
 
-    if (!functionName) {
-      return NextResponse.json(
-        { error: "기능명은 필수입니다." },
-        { status: 400 }
-      );
-    }
-
-    if (!content) {
-      return NextResponse.json(
-        { error: "요구사항 내용은 필수입니다." },
-        { status: 400 }
-      );
-    }
-
-    // 프로젝트 존재 확인
-    const project = await prisma.project.findUnique({
-      where: { id: projectId },
-    });
-
-    if (!project) {
-      return NextResponse.json(
-        { error: "프로젝트를 찾을 수 없습니다." },
-        { status: 404 }
-      );
-    }
-
-    // 다음 관리번호 생성 (RQIT_00001 형식)
-    const lastRequirement = await prisma.customerRequirement.findFirst({
-      where: { projectId },
-      orderBy: { sequence: "desc" },
-    });
-
-    const nextSequence = lastRequirement ? lastRequirement.sequence + 1 : 1;
-    const code = `RQIT_${String(nextSequence).padStart(5, "0")}`;
-
-    // 고객요구사항 생성
-    const requirement = await prisma.customerRequirement.create({
-      data: {
-        projectId,
-        sequence: nextSequence,
-        code,
-        category: category || null,
-        functionName,
-        content,
-        requestDate: requestDate ? new Date(requestDate) : null,
-        requester: requester || null,
-        solution: solution || null,
-        applyStatus: applyStatus || "REVIEWING",
-        remarks: remarks || null,
-        toBeCode: toBeCode || null,
-      },
-      include: {
-        project: {
-          select: {
-            id: true,
-            name: true,
-          },
-        },
-      },
-    });
-
-    // 프로젝트 팀 멤버들에게 알림 생성
-    try {
-      const teamMembers = await prisma.teamMember.findMany({
-        where: { projectId },
-        select: { userId: true },
-      });
-
-      if (teamMembers.length > 0) {
-        await prisma.notification.createMany({
-          data: teamMembers.map((member) => ({
-            userId: member.userId,
-            type: "CUSTOMER_REQ_CREATED",
-            title: `고객요구사항 등록: ${code}`,
-            message: `[${project.name}] "${functionName}" 고객요구사항이 등록되었습니다.`,
-            link: "/dashboard/customer-requirements",
-            relatedId: requirement.id,
-            projectId: projectId,
-            projectName: project.name,
-          })),
-        });
-      }
-    } catch (notifError) {
-      // 알림 생성 실패해도 요구사항 생성은 성공 처리
-      console.error("알림 생성 실패:", notifError);
-    }
-
-    return NextResponse.json(requirement, { status: 201 });
+    // 번호 부여 · 생성 · 알림은 서비스가 한다 (화이트보드 승인과 같은 규칙)
+    const result = await createCustomerRequirement({ projectId, category, functionName, content, requestDate, requester, solution, applyStatus, remarks, toBeCode });
+    if (!result.success) return NextResponse.json({ error: result.error }, { status: result.status });
+    return NextResponse.json(result.data, { status: 201 });
   } catch (error) {
     console.error("고객요구사항 생성 실패:", error);
     return NextResponse.json(
