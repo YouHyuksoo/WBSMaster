@@ -39,7 +39,11 @@ function withImages(input: unknown[], images: LLMImage[]): unknown[] {
   for (let i = input.length - 1; i >= 0; i--) {
     const m = input[i] as { type?: string; role?: string; content?: unknown[] };
     if (m.type === "message" && m.role === "user" && Array.isArray(m.content)) {
-      m.content.push(...images.map((img) => ({ type: "input_image", image_url: `data:${img.mimeType};base64,${img.base64}` })));
+      // 그림마다 앞에 이름표(label, 예: piece:<id>)를 붙여 AI 가 어느 그림인지 가리킬 수 있게 한다
+      m.content.push(...images.flatMap((img) => [
+        ...(img.label ? [{ type: "input_text", text: `[그림 ${img.label}]` }] : []),
+        { type: "input_image", image_url: `data:${img.mimeType};base64,${img.base64}` },
+      ]));
       break;
     }
   }

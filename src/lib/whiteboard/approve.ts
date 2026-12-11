@@ -3,8 +3,9 @@
  * @description 화이트보드 후보 고치기 · 버림 · 승인 등록 · 실행 묶음 전체 승인입니다.
  * 초보자 가이드:
  * - approveCandidate: 후보를 APPROVING 으로 "선점"한 요청만 등록한다 (동시 승인 · 두 번 클릭에도 한 건).
- *   2분 넘게 APPROVING 으로 남은 후보는 다시 선점할 수 있다 (등록 도중 서버가 꺼진 경우).
- *   필수 누락 · 등록 실패면 PENDING 으로 되돌린다.
+ *   2분 넘게 APPROVING 으로 남은 후보(멈춤)는 다시 승인하거나 버릴 수 있다 (등록 도중 서버가 꺼진 경우).
+ *   필수 누락 · 등록 실패면 PENDING 으로 되돌린다. 항목은 만들어졌는데 완료 표시만 실패하면 되돌리지 않는다
+ *   (되돌리면 다시 승인할 때 같은 항목이 두 건 생긴다). 완료 표시 · 되돌리기는 내 선점(claimedAt)일 때만 한다.
  * - 등록은 각 화면과 같은 서비스(번호 부여 · 알림)를 쓴다: 요구사항 · 이슈사항 · 협의요청 · TASK.
  * - approveRun: 그 실행 묶음의 PENDING 후보만 (기타 제외). 다른 실행의 후보는 건드리지 않는다.
  * - editCandidate: PENDING 만 고칠 수 있다. 유형을 바꾸면 새 유형의 허용 필드만 남긴다.
@@ -70,30 +71,45 @@ async function register(type: CandidateType, projectId: string, f: Record<string
   }
 }
 
+/** 2분 넘게 APPROVING 으로 남은 후보 (등록 도중 멈춤) */
+export const isStalled = (c: { status: string; claimedAt: Date | null }, now = Date.now()) =>
+  c.status === "APPROVING" && !!c.claimedAt && now - c.claimedAt.getTime() > CLAIM_TIMEOUT_MS;
+const openOrStalled = (now: Date): Prisma.WhiteboardCandidateWhereInput[] => [
+  { status: "PENDING" },
+  { status: "APPROVING", claimedAt: { lt: new Date(now.getTime() - CLAIM_TIMEOUT_MS) } },
+];
+
 export async function approveCandidate(candidateId: string, user: Approver): Promise<ApproveResult> {
   const now = new Date();
   const claimed = await prisma.whiteboardCandidate.updateMany({
-    where: { id: candidateId, OR: [{ status: "PENDING" }, { status: "APPROVING", claimedAt: { lt: new Date(now.getTime() - CLAIM_TIMEOUT_MS) } }] },
+    where: { id: candidateId, OR: openOrStalled(now) },
     data: { status: "APPROVING", claimedAt: now },
   });
   if (claimed.count === 0) throw new WhiteboardError("이미 처리 중이거나 처리된 후보입니다. 목록을 새로 고쳐 주세요.", 409);
   const c = await prisma.whiteboardCandidate.findUniqueOrThrow({ where: { id: candidateId } });
-  const release = () => prisma.whiteboardCandidate.update({ where: { id: candidateId }, data: { status: "PENDING", claimedAt: null } });
+  const mine = { id: candidateId, status: "APPROVING", claimedAt: now };
+  const release = () => prisma.whiteboardCandidate.updateMany({ where: mine, data: { status: "PENDING", claimedAt: null } });
+  let entity: Registered | null = null;
   const type = c.type as CandidateType;
   const fields = (c.fields ?? {}) as Record<string, unknown>;
   try {
     if (type === "NONE") throw new WhiteboardError("기타 후보는 등록하지 않습니다. [확인]으로 정리하세요.");
     const missing = missingFields(type, fields);
     if (missing.length) throw new WhiteboardError(`누락: ${missing.map((k) => FIELD_LABELS[k] ?? k).join(", ")}`);
-    const entity = await register(type, c.projectId, fields, user);
-    await prisma.whiteboardCandidate.update({
-      where: { id: candidateId },
+    entity = await register(type, c.projectId, fields, user);
+    const done = await prisma.whiteboardCandidate.updateMany({
+      where: mine,
       data: { status: "APPROVED", entityType: type, entityId: entity.id, entityCode: entity.code, decidedById: user.id, decidedAt: new Date(), claimedAt: null },
     });
+    if (done.count === 0) throw new Error("선점이 풀려 완료 표시를 하지 못함");
     return { candidateId, entityType: type, entityId: entity.id, entityCode: entity.code, title: entity.title, link: ENTITY_LINKS[type] };
   } catch (e) {
-    await release();
-    throw e;
+    if (!entity) {
+      await release();
+      throw e;
+    }
+    console.error("화이트보드 승인: 항목은 만들었지만 완료 표시 실패", candidateId, entity.id, e);
+    throw new WhiteboardError(`${entity.code ?? entity.title} 은(는) 등록됐지만 후보 완료 표시에 실패했습니다. 다시 승인하지 말고 등록 화면에서 확인한 뒤 이 후보는 버려 주세요.`, 500);
   }
 }
 
@@ -124,6 +140,8 @@ export async function editCandidate(id: string, patch: { type?: string; title?: 
   const type = (patch.type ?? c.type) as CandidateType;
   if (!CANDIDATE_TYPES.includes(type)) throw new WhiteboardError("모르는 유형입니다.");
   const fields = pickFields(type, { ...((c.fields ?? {}) as Record<string, unknown>), ...(patch.fields ?? {}) });
+  if (patch.title !== undefined && typeof patch.title !== "string") throw new WhiteboardError("제목은 글이어야 합니다.");
+  if (patch.fields !== undefined && (typeof patch.fields !== "object" || patch.fields === null || Array.isArray(patch.fields))) throw new WhiteboardError("필드 형식이 맞지 않습니다.");
   const title = patch.title?.trim() || c.title;
   const updated = await prisma.whiteboardCandidate.updateMany({
     where: { id, status: "PENDING" },
@@ -135,7 +153,7 @@ export async function editCandidate(id: string, patch: { type?: string; title?: 
 /** 버림(USER) 또는 기타 확인(NONE) */
 export async function discardCandidate(id: string, user: Approver, reason: "USER" | "NONE") {
   const updated = await prisma.whiteboardCandidate.updateMany({
-    where: { id, status: "PENDING" },
+    where: { id, OR: openOrStalled(new Date()) },
     data: { status: "DISCARDED", discardReason: reason, decidedById: user.id, decidedAt: new Date() },
   });
   if (updated.count === 0) throw new WhiteboardError("처리 안 된 후보만 버릴 수 있습니다.", 409);

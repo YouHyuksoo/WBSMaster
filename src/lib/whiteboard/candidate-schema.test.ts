@@ -34,6 +34,12 @@ describe("parseCandidates", () => {
     expect(r.dropped[0].reason).toMatch(/유형/);
   });
 
+  it("후보 목록에 null 이 섞여도 그 항목만 버리고 나머지는 살린다", () => {
+    const r = parseCandidates(JSON.stringify({ candidates: [null, { type: "TASK", title: "T", fields: { title: "T" }, sources: [{ pieceId: "p1" }] }] }), ["p1"]);
+    expect(r.candidates.map((c) => c.title)).toEqual(["T"]);
+    expect(r.dropped).toEqual([{ index: 0, reason: "후보 모양이 아님" }]);
+  });
+
   it("JSON 이 아니면 후보 0 · 버림 1", () => {
     const r = parseCandidates("죄송합니다. 분류할 수 없습니다.", ["p1"]);
     expect(r.candidates).toEqual([]);

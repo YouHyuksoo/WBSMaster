@@ -17,6 +17,7 @@ import { WhiteboardError } from "./errors";
 import { parseCandidates, type CandidateType } from "./candidate-schema";
 import { MAX_RUN_PIECES, markCandidates, planRunInput, supersededPieceIds, type RunNote } from "./classify-plan";
 import { buildClassifyPrompt } from "./prompt";
+import { isStalled } from "./approve";
 import { findSimilar } from "./similar";
 
 export interface RunLLM {
@@ -64,24 +65,45 @@ export async function executeRun(runId: string, llm: RunLLM): Promise<void> {
     const pieces = run.pieceIds.map((id) => rows.find((r) => r.id === id)).filter((r): r is NonNullable<typeof r> => !!r);
     const plan = planRunInput(pieces, llm.supportsImages);
     const images: LLMImage[] = [];
+    const sentImages = new Set<string>();
     for (const id of plan.images) {
       const p = pieces.find((x) => x.id === id)!;
-      const img = await readImage(p.storageKey!, p.mimeType, id);
-      if (img) images.push(img);
-      else {
+      // label 은 프롬프트의 "piece:<id>" 와 같은 이름표 (AI 가 어느 그림인지 가리킴)
+      const img = await readImage(p.storageKey!, p.mimeType, `piece:${id}`);
+      if (img) {
+        images.push(img);
+        sentImages.add(id);
+      } else {
         plan.unreadImageIds.push(id);
         plan.notes.push({ pieceId: id, reason: "그림 파일을 읽지 못함" });
       }
     }
-    const sentImages = new Set(images.map((i) => i.label));
     const textOf = new Map(plan.texts.map((t) => [t.id, t.text]));
     const members = await prisma.teamMember.findMany({ where: { projectId: run.projectId }, select: { user: { select: { name: true } } } });
-    const { system, user } = buildClassifyPrompt(
-      pieces.map((p) => ({ ...p, text: p.kind === "IMAGE" ? null : textOf.get(p.id) ?? "", imageSent: sentImages.has(p.id) })),
+    const prompt = (withImages: Set<string>) => buildClassifyPrompt(
+      pieces.map((p) => ({ ...p, text: p.kind === "IMAGE" ? null : textOf.get(p.id) ?? "", imageSent: withImages.has(p.id) })),
       { members: members.map((m) => m.user.name).filter((n): n is string => !!n), today: new Date().toISOString().slice(0, 10) }
     );
-    const raw = images.length ? await llm.generateWithImages(user, system, images) : await llm.generate(user, system);
-    const parsed = parseCandidates(raw, run.pieceIds);
+    let raw: string;
+    if (images.length) {
+      const first = prompt(sentImages);
+      try {
+        raw = await llm.generateWithImages(first.user, first.system, images);
+      } catch (e) {
+        // 모델이 그림을 받지 않는 설정(예: 글 전용 모델)이면 실행을 버리지 않고 글만 다시 보낸다
+        for (const id of sentImages) {
+          plan.unreadImageIds.push(id);
+          plan.notes.push({ pieceId: id, reason: `AI 가 그림을 받지 않아 글만 보냄: ${e instanceof Error ? e.message.slice(0, 120) : String(e)}` });
+        }
+        const textOnly = prompt(new Set());
+        raw = await llm.generate(textOnly.user, textOnly.system);
+      }
+    } else {
+      const p = prompt(sentImages);
+      raw = await llm.generate(p.user, p.system);
+    }
+    // 분류 중 지워진 조각은 근거로 받지 않는다 (근거 저장 실패로 실행 전체가 깨지지 않게)
+    const parsed = parseCandidates(raw, pieces.map((p) => p.id));
     const notes: RunNote[] = [...plan.notes, ...parsed.dropped.map((d) => ({ pieceId: "", reason: `후보 ${d.index + 1} 버림: ${d.reason}` }))];
     if (!parsed.candidates.length && parsed.dropped.length) {
       await finishRun(runId, { status: "ERROR", error: "AI 응답에서 후보를 읽지 못했습니다. 다시 분류해 주세요.", model: llm.label, notes });
@@ -153,7 +175,7 @@ export async function listRuns(projectId: string, opts: { mine?: boolean; userId
       error: timedOut ? "분류가 10분 넘게 끝나지 않았습니다. 다시 분류해 주세요." : r.error,
       candidates: r.candidates.map((c) => ({
         id: c.id, runId: c.runId, type: c.type as CandidateType, title: c.title, fields: c.fields as Record<string, unknown>, reason: c.reason,
-        status: c.status, discardReason: c.discardReason, imageUnread: c.imageUnread, similar: c.similar,
+        status: c.status, stalled: isStalled(c, now), discardReason: c.discardReason, imageUnread: c.imageUnread, similar: c.similar,
         entityType: c.entityType, entityId: c.entityId, entityCode: c.entityCode, decidedAt: c.decidedAt,
         evidence: c.evidence.map((e) => ({
           pieceId: e.pieceId, quote: e.quote, kind: e.piece.kind,

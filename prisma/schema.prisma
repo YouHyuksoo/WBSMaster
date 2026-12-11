@@ -3033,7 +3033,8 @@ model WhiteboardEvidence {
   candidateId String
   candidate   WhiteboardCandidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
   pieceId     String
-  piece       WhiteboardPiece     @relation(fields: [pieceId], references: [id], onDelete: Restrict)
+  /// 근거가 남은 조각은 못 지운다. 마이그레이션 SQL 에서 DEFERRABLE INITIALLY DEFERRED 로 만든다 (프로젝트 연쇄 삭제는 통과)
+  piece       WhiteboardPiece     @relation(fields: [pieceId], references: [id], onDelete: NoAction)
 
   @@unique([candidateId, pieceId])
   @@index([pieceId])

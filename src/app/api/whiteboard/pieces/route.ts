@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
       const title = form.get("title");
       return NextResponse.json(await createFilePiece(projectId, user!, file, typeof title === "string" ? title : null), { status: 201 });
     }
-    const body = await request.json();
+    const body = await request.json().catch(() => ({}));
     if (!body?.projectId) return NextResponse.json({ error: "프로젝트를 선택해 주세요." }, { status: 400 });
     const denied = await assertProjectAccess(body.projectId, user!);
     if (denied) return denied;

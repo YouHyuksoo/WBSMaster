@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const { user, error } = await requireAuth();
   if (error) return error;
-  const body = await request.json();
+  const body = await request.json().catch(() => null);
   if (!body?.projectId) return NextResponse.json({ error: "프로젝트를 선택해 주세요." }, { status: 400 });
   const denied = await assertProjectAccess(body.projectId, user!);
   if (denied) return denied;

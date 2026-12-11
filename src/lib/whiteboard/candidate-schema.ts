@@ -80,6 +80,7 @@ export function parseCandidates(raw: string, allowedPieceIds: string[]): { candi
   const candidates: ParsedCandidate[] = [];
   const dropped: { index: number; reason: string }[] = [];
   list.forEach((item, index) => {
+    if (!item || typeof item !== "object") return dropped.push({ index, reason: "후보 모양이 아님" });
     const c = item as { type?: unknown; title?: unknown; fields?: unknown; reason?: unknown; sources?: unknown };
     if (!CANDIDATE_TYPES.includes(c.type as CandidateType)) return dropped.push({ index, reason: `모르는 유형: ${String(c.type)}` });
     const sources = Array.isArray(c.sources)

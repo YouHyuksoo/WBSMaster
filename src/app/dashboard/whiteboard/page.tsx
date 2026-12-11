@@ -27,7 +27,11 @@ export default function WhiteboardPage() {
   const [filter, setFilter] = useState<PieceFilterState>(EMPTY_FILTER);
   const q = useDeferredValue(filter.q);
   const [mineRuns, setMineRuns] = useState(false);
-  const [selected, setSelected] = useState<string[]>([]);
+  // 고른 조각은 그 프로젝트에서만 유효하다 (프로젝트를 바꾸면 비어 보임)
+  const [picked, setPicked] = useState<{ projectId: string; ids: string[] }>({ projectId: "", ids: [] });
+  const selected = picked.projectId === projectId ? picked.ids : [];
+  const setSelected = (fn: string[] | ((s: string[]) => string[])) =>
+    setPicked({ projectId, ids: typeof fn === "function" ? fn(selected) : fn });
   const [highlighted, setHighlighted] = useState<string[]>([]);
   const [editing, setEditing] = useState<CandidateView | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);

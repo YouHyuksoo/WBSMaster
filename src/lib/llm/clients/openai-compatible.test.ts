@@ -74,6 +74,7 @@ describe("OpenAICompatibleClient.chatWithTools", () => {
     expect(body.messages[0]).toEqual({ role: "system", content: "sys" });
     expect(body.messages[1].content).toEqual([
       { type: "text", text: "분류해" },
+      { type: "text", text: "[그림 p1]" },
       { type: "image_url", image_url: { url: "data:image/png;base64,AAA" } },
     ]);
   });

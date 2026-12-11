@@ -68,7 +68,11 @@ export class OpenAICompatibleClient extends LLMClient {
   async generateWithImages(prompt: string, systemPrompt: string, images: LLMImage[]): Promise<string> {
     const content = [
       { type: "text", text: prompt },
-      ...images.map((img) => ({ type: "image_url", image_url: { url: `data:${img.mimeType};base64,${img.base64}` } })),
+      // 그림마다 앞에 이름표(label, 예: piece:<id>)를 붙여 AI 가 어느 그림인지 가리킬 수 있게 한다
+      ...images.flatMap((img) => [
+        ...(img.label ? [{ type: "text", text: `[그림 ${img.label}]` }] : []),
+        { type: "image_url", image_url: { url: `data:${img.mimeType};base64,${img.base64}` } },
+      ]),
     ];
     const message = await this.post({ messages: [{ role: "system", content: systemPrompt }, { role: "user", content }] });
     return typeof message.content === "string" ? message.content : "";

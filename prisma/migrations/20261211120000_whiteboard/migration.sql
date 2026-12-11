@@ -109,7 +109,9 @@ ALTER TABLE "whiteboard_candidates" ADD CONSTRAINT "whiteboard_candidates_runId_
 ALTER TABLE "whiteboard_evidence" ADD CONSTRAINT "whiteboard_evidence_candidateId_fkey" FOREIGN KEY ("candidateId") REFERENCES "whiteboard_candidates"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "whiteboard_evidence" ADD CONSTRAINT "whiteboard_evidence_pieceId_fkey" FOREIGN KEY ("pieceId") REFERENCES "whiteboard_pieces"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+-- 근거가 남은 조각은 못 지운다. 검사를 커밋 때로 미뤄서(DEFERRABLE) 프로젝트 삭제처럼 근거와 조각이 함께 지워지는 연쇄 삭제는 통과시킨다.
+-- (RESTRICT · 즉시 NO ACTION 은 연쇄 삭제 순서 때문에 프로젝트 삭제를 막았다)
+ALTER TABLE "whiteboard_evidence" ADD CONSTRAINT "whiteboard_evidence_pieceId_fkey" FOREIGN KEY ("pieceId") REFERENCES "whiteboard_pieces"("id") ON DELETE NO ACTION ON UPDATE CASCADE DEFERRABLE INITIALLY DEFERRED;
 
 -- 메뉴 배치 · 권한 (협의요청관리 다음)
 INSERT INTO "menu_category_items" ("menuCode","categoryCode","sortOrder","updatedAt") VALUES ('WHITEBOARD','__ROOT__',(SELECT COALESCE((SELECT "sortOrder" FROM "menu_category_items" WHERE "menuCode"='DISCUSSION'),130) + 5),CURRENT_TIMESTAMP) ON CONFLICT ("menuCode") DO NOTHING;

@@ -27,7 +27,8 @@ export function CandidateCard({ c, busy, ...h }: { c: CandidateView; busy: boole
   const style = TYPE_STYLE[c.type];
   const missing = missingFields(c.type, c.fields);
   const similar = (c.similar as { type: string; id: string; code: string | null; title: string }[]) ?? [];
-  const pending = c.status === "PENDING";
+  // 멈춤(stalled): 등록 도중 서버가 꺼져 2분 넘게 "등록 중" 인 후보. 이미 등록됐는지 확인한 뒤 다시 승인하거나 버린다
+  const pending = c.status === "PENDING" || !!c.stalled;
   return (
     <article aria-label={c.title} className={`rounded-lg border border-border dark:border-border-dark border-l-4 ${style.bar} bg-background-white dark:bg-surface-dark p-2.5 text-sm ${pending ? "" : "opacity-70"}`}>
       <div className="flex items-start gap-2">
@@ -41,7 +42,7 @@ export function CandidateCard({ c, busy, ...h }: { c: CandidateView; busy: boole
               <button type="button" className={`${BTN} border-primary bg-primary text-white disabled:opacity-40`} disabled={busy || missing.length > 0}
                 title={missing.length ? `누락: ${missing.map((k) => FIELD_LABELS[k] ?? k).join(", ")}` : undefined} onClick={() => h.onApprove(c.id)}>승인</button>
             )}
-            <button type="button" className={`${BTN} border-border text-text dark:text-white`} disabled={busy} onClick={() => h.onEdit(c)}>고치기</button>
+            {!c.stalled && <button type="button" className={`${BTN} border-border text-text dark:text-white`} disabled={busy} onClick={() => h.onEdit(c)}>고치기</button>}
             <button type="button" className={`${BTN} border-border text-text-secondary`} disabled={busy} onClick={() => h.onDiscard(c.id)}>버림</button>
           </span>
         )}
@@ -53,9 +54,10 @@ export function CandidateCard({ c, busy, ...h }: { c: CandidateView; busy: boole
         {c.status === "DISCARDED" && (
           <span className="shrink-0 text-[11px] text-text-secondary">{c.discardReason === "SUPERSEDED" ? "다시 분류로 대체됨" : c.discardReason === "NONE" ? "확인함" : "버림"}</span>
         )}
-        {c.status === "APPROVING" && <span className="shrink-0 text-[11px] text-text-secondary">등록 중…</span>}
+        {c.status === "APPROVING" && !c.stalled && <span className="shrink-0 text-[11px] text-text-secondary">등록 중…</span>}
       </div>
       {c.reason && <p className="mt-1 text-xs text-text-secondary">{c.reason}</p>}
+      {c.stalled && <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">등록이 도중에 멈췄습니다. 등록 화면에 이미 생겼는지 먼저 확인하고, 있으면 [버림], 없으면 [승인]을 다시 누르세요.</p>}
       {pending && missing.length > 0 && c.type !== "NONE" && (
         <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">누락: {missing.map((k) => FIELD_LABELS[k] ?? k).join(", ")}</p>
       )}

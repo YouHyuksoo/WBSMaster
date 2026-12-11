@@ -42,4 +42,17 @@ describe("pieces", () => {
     await expect(deletePiece("p1", me)).rejects.toMatchObject({ status: 403 });
     expect(db.whiteboardPiece.delete).not.toHaveBeenCalled();
   });
+
+  it("제목 · 글이 글자가 아니면 500 이 아니라 400", async () => {
+    await expect(createTextPiece("pj", me, { text: 123 as unknown as string })).rejects.toMatchObject({ status: 400 });
+    db.whiteboardPiece.findUnique.mockResolvedValue(row());
+    await expect(updatePiece("p1", me, { title: {} as unknown as string })).rejects.toMatchObject({ status: 400 });
+    expect(db.whiteboardPiece.update).not.toHaveBeenCalled();
+  });
+
+  it("확인 뒤 그사이 근거가 생겨 DB 가 삭제를 막으면 409", async () => {
+    db.whiteboardPiece.findUnique.mockResolvedValue(row());
+    db.whiteboardPiece.delete.mockRejectedValueOnce(Object.assign(new Error("fk"), { code: "P2003" }));
+    await expect(deletePiece("p1", me)).rejects.toMatchObject({ status: 409 });
+  });
 });

@@ -43,8 +43,15 @@ function checkText(text: string) {
   if (text.length > MAX_PIECE_TEXT) throw new WhiteboardError(`글은 ${MAX_PIECE_TEXT.toLocaleString()}자까지 넣을 수 있습니다. 나눠서 넣어 주세요.`);
 }
 
+/** 요청 본문 값이 글(또는 비움)인지 확인한다 (숫자 · 객체가 오면 500 대신 400) */
+function asText(v: unknown, name: string): string | null | undefined {
+  if (v === undefined || v === null || typeof v === "string") return v as string | null | undefined;
+  throw new WhiteboardError(`${name}은(는) 글이어야 합니다.`);
+}
+
 export async function createTextPiece(projectId: string, user: Actor, input: { title?: string | null; text: string }) {
-  const text = (input.text ?? "").trim();
+  asText(input.title, "제목");
+  const text = (asText(input.text, "내용") ?? "").trim();
   if (!text) throw new WhiteboardError("넣을 글이 비어 있습니다.");
   checkText(text);
   const row = await prisma.whiteboardPiece.create({
@@ -124,6 +131,8 @@ export async function getPieceRow(id: string) {
 }
 
 export async function updatePiece(id: string, user: Actor, patch: { title?: string | null; text?: string; archived?: boolean }) {
+  asText(patch.title, "제목");
+  asText(patch.text, "내용");
   const row = await getPieceRow(id);
   const view = viewPiece(row, user);
   const data: Prisma.WhiteboardPieceUpdateInput = {};
@@ -148,7 +157,13 @@ export async function deletePiece(id: string, user: Actor) {
   if (!viewPiece(row, user).permissions.canDelete) {
     throw new WhiteboardError("넣은 사람이나 관리자만, 근거로 쓰이지 않은 조각만 지울 수 있습니다. 숨기려면 보관하세요.", 403);
   }
-  await prisma.whiteboardPiece.delete({ where: { id } });
+  try {
+    await prisma.whiteboardPiece.delete({ where: { id } });
+  } catch (e) {
+    // 권한 확인 뒤 그사이 분류 근거가 된 경우 (근거 연결이 삭제를 막음)
+    if ((e as { code?: string })?.code === "P2003") throw new WhiteboardError("그사이 분류 근거가 된 조각입니다. 숨기려면 보관하세요.", 409);
+    throw e;
+  }
   if (row.storageKey) {
     const abs = resolveUploadPath(row.storageKey);
     if (abs) await unlink(abs).catch(() => undefined);

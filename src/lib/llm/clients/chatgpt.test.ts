@@ -100,7 +100,7 @@ describe("ChatGptClient", () => {
     expect(err.code).toBe("RELOGIN_REQUIRED");
   });
 
-  it("generateWithImages: 글 다음에 그림을 input_image(data URL)로 보낸다", async () => {
+  it("generateWithImages: 글 다음에 그림마다 이름표와 input_image(data URL)를 보낸다", async () => {
     const f = mockFetch(fixture("a"));
     const c = client();
     expect(c.supportsImages).toBe(true);
@@ -109,6 +109,7 @@ describe("ChatGptClient", () => {
     expect(r.body.instructions).toBe("sys");
     expect(r.body.input[0].content).toEqual([
       { type: "input_text", text: "분류해" },
+      { type: "input_text", text: "[그림 p1]" },
       { type: "input_image", image_url: "data:image/png;base64,AAA" },
     ]);
   });

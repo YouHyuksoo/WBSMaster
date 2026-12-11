@@ -21,7 +21,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     const row = await getCandidateRow(id);
     const denied = await assertProjectAccess(row.projectId, user!);
     if (denied) return denied;
-    const body = await request.json();
+    const body = await request.json().catch(() => ({}));
     if (body.discard === true) await discardCandidate(id, user!, "USER");
     else if (body.confirmNone === true) await discardCandidate(id, user!, "NONE");
     else await editCandidate(id, { type: body.type, title: body.title, fields: body.fields && typeof body.fields === "object" ? body.fields : undefined });

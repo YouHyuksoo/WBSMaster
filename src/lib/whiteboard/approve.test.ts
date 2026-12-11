@@ -21,7 +21,7 @@ vi.mock("@/lib/services/taskService", () => ({ createTask: svc.createTask }));
 vi.mock("@/lib/services/discussionItemService", () => ({ createDiscussionItem: svc.createDiscussionItem }));
 vi.mock("@/lib/services/customerRequirementService", () => ({ createCustomerRequirement: svc.createCustomerRequirement }));
 
-import { approveCandidate, approveRun } from "./approve";
+import { approveCandidate, approveRun, discardCandidate } from "./approve";
 
 const me = { id: "u1", name: "나" };
 const cand = (over: Record<string, unknown> = {}) => ({ id: "c1", runId: "r1", projectId: "pj", type: "FIELD_ISSUE", title: "라벨", fields: { title: "라벨" }, status: "APPROVING", ...over });
@@ -29,7 +29,9 @@ const cand = (over: Record<string, unknown> = {}) => ({ id: "c1", runId: "r1", p
 beforeEach(() => {
   vi.clearAllMocks();
   db.whiteboardCandidate.findUniqueOrThrow.mockResolvedValue(cand());
+  db.whiteboardCandidate.updateMany.mockResolvedValue({ count: 1 });
 });
+const RELEASE = { where: { id: "c1", status: "APPROVING", claimedAt: expect.any(Date) }, data: { status: "PENDING", claimedAt: null } };
 
 describe("approveCandidate", () => {
   it("동시에 두 번 승인해도 등록은 한 번, 하나는 409", async () => {
@@ -45,14 +47,14 @@ describe("approveCandidate", () => {
     db.whiteboardCandidate.findUniqueOrThrow.mockResolvedValue(cand({ type: "DISCUSSION", fields: { title: "x", stage: "DESIGN" } }));
     await expect(approveCandidate("c1", me)).rejects.toMatchObject({ status: 400 });
     expect(svc.createDiscussionItem).not.toHaveBeenCalled();
-    expect(db.whiteboardCandidate.update).toHaveBeenCalledWith({ where: { id: "c1" }, data: { status: "PENDING", claimedAt: null } });
+    expect(db.whiteboardCandidate.updateMany).toHaveBeenLastCalledWith(RELEASE);
   });
 
   it("등록 서비스가 실패하면 PENDING 으로 되돌리고 오류를 전한다", async () => {
     db.whiteboardCandidate.updateMany.mockResolvedValue({ count: 1 });
     svc.createFieldIssue.mockResolvedValueOnce({ success: false, error: "프로젝트를 찾을 수 없습니다.", status: 404 } as never);
     await expect(approveCandidate("c1", me)).rejects.toMatchObject({ status: 404 });
-    expect(db.whiteboardCandidate.update).toHaveBeenCalledWith({ where: { id: "c1" }, data: { status: "PENDING", claimedAt: null } });
+    expect(db.whiteboardCandidate.updateMany).toHaveBeenLastCalledWith(RELEASE);
   });
 
   it("TASK 담당자 이름이 멤버에 없으면 담당자 없이 등록", async () => {
@@ -68,6 +70,21 @@ describe("approveCandidate", () => {
     db.whiteboardCandidate.findUniqueOrThrow.mockResolvedValue(cand({ type: "TASK", fields: { title: "수정", assigneeName: "김재욱" } }));
     await approveCandidate("c1", me);
     expect((svc.createTask.mock.calls as unknown as Record<string, unknown>[][])[0][0]).toMatchObject({ assigneeId: "m1" });
+  });
+});
+
+describe("approveCandidate 완료 표시 실패", () => {
+  it("항목을 만든 뒤 완료 표시가 실패하면 PENDING 으로 되돌리지 않고 500 (다시 승인해 두 건 생기는 것 방지)", async () => {
+    db.whiteboardCandidate.updateMany.mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 });
+    await expect(approveCandidate("c1", me)).rejects.toMatchObject({ status: 500, message: expect.stringContaining("IS0009") });
+    expect(svc.createFieldIssue).toHaveBeenCalledTimes(1);
+    expect(db.whiteboardCandidate.updateMany).not.toHaveBeenCalledWith(RELEASE);
+  });
+
+  it("버림은 PENDING 과 2분 넘게 멈춘 APPROVING 만 받는다", async () => {
+    await discardCandidate("c1", me, "USER");
+    const where = (db.whiteboardCandidate.updateMany.mock.calls[0] as unknown as [{ where: { OR: { status: string }[] } }])[0].where;
+    expect(where.OR.map((o) => o.status)).toEqual(["PENDING", "APPROVING"]);
   });
 });
 

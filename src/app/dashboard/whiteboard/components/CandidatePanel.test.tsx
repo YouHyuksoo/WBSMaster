@@ -9,7 +9,7 @@ import { CandidatePanel } from "./CandidatePanel";
 import type { RunView } from "@/lib/whiteboard/client";
 
 const cand = (id: string, runId: string, over: Partial<RunView["candidates"][number]> = {}): RunView["candidates"][number] => ({
-  id, runId, type: "FIELD_ISSUE", title: "후보 " + id, fields: { title: "후보 " + id }, reason: null, status: "PENDING", discardReason: null,
+  id, runId, type: "FIELD_ISSUE", title: "후보 " + id, fields: { title: "후보 " + id }, reason: null, status: "PENDING", stalled: false, discardReason: null,
   imageUnread: false, similar: [], entityType: null, entityId: null, entityCode: null, decidedAt: null,
   evidence: [{ pieceId: "p1", quote: null, kind: "TEXT", label: "메신저" }], ...over,
 });

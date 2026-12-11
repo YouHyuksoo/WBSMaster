@@ -21,7 +21,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     const row = await getPieceRow(id);
     const denied = await assertProjectAccess(row.projectId, user!);
     if (denied) return denied;
-    const body = await request.json();
+    const body = await request.json().catch(() => ({}));
     return NextResponse.json(await updatePiece(id, user!, {
       title: body.title, text: body.text, archived: typeof body.archived === "boolean" ? body.archived : undefined,
     }));

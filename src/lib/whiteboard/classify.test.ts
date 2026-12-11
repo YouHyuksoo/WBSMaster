@@ -19,6 +19,12 @@ const db = vi.hoisted(() => {
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
 vi.mock("@/lib/chat-intake/locks", () => ({ lockProjectWrites: vi.fn() }));
 vi.mock("./similar", () => ({ findSimilar: vi.fn(async () => []) }));
+vi.mock("@/lib/uploads", () => ({ resolveUploadPath: (k: string) => "/x/" + k }));
+vi.mock("node:fs/promises", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("node:fs/promises")>();
+  const readFile = vi.fn(async () => Buffer.from("PNG"));
+  return { ...actual, readFile, default: { ...actual, readFile } };
+});
 
 import { executeRun, startRun } from "./classify";
 
@@ -84,5 +90,28 @@ describe("executeRun", () => {
     await executeRun("rC", llm("모르겠습니다"));
     expect(db.whiteboardCandidate.create).not.toHaveBeenCalled();
     expect(db.whiteboardRun.updateMany).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ status: "ERROR" }) }));
+  });
+
+  it("그림 보내기가 실패하면(글 전용 모델) 글만 다시 보내고 그림 근거 후보에 imageUnread, 실행은 DONE", async () => {
+    db.whiteboardRun.findUniqueOrThrow.mockResolvedValue({ id: "rD", projectId: "pj", pieceIds: ["i1", "p1"], startedAt });
+    db.whiteboardPiece.findMany.mockResolvedValue([piece("i1", "IMAGE"), piece("p1")]);
+    const ai = llm(answer([{ type: "FIELD_ISSUE", title: "캡처 오류", fields: { title: "캡처 오류" }, sources: [{ pieceId: "i1" }] }]));
+    ai.generateWithImages.mockRejectedValueOnce(new Error("this model does not support image input"));
+    await executeRun("rD", ai);
+    expect((ai.generateWithImages.mock.calls[0] as unknown[])[2]).toEqual([{ mimeType: "image/png", base64: Buffer.from("PNG").toString("base64"), label: "piece:i1" }]);
+    expect(ai.generate).toHaveBeenCalledTimes(1);
+    expect((ai.generate.mock.calls[0] as unknown[])[0]).toContain("그림을 보내지 못했다");
+    expect(db.whiteboardCandidate.create.mock.calls[0][0].data.imageUnread).toBe(true);
+    expect(db.whiteboardRun.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ status: "DONE" }) }));
+  });
+
+  it("분류 중 지워진 조각을 AI 가 근거로 대면 그 후보만 버리고 나머지는 저장", async () => {
+    db.whiteboardRun.findUniqueOrThrow.mockResolvedValue({ id: "rE", projectId: "pj", pieceIds: ["p1", "gone"], startedAt });
+    db.whiteboardPiece.findMany.mockResolvedValue([piece("p1")]);
+    await executeRun("rE", llm(answer([
+      { type: "TASK", title: "지운 조각", fields: { title: "x" }, sources: [{ pieceId: "gone" }] },
+      { type: "TASK", title: "남은 조각", fields: { title: "y" }, sources: [{ pieceId: "p1" }] },
+    ])));
+    expect(db.whiteboardCandidate.create.mock.calls.map((c: { data: { title: string } }[]) => c[0].data.title)).toEqual(["남은 조각"]);
   });
 });
