@@ -15,6 +15,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { X, Loader2 } from "lucide-react";
+import { WhiteboardEvidence } from "@/components/whiteboard/WhiteboardEvidence";
 import {
   type FieldIssue,
   type FieldIssueFormData,
@@ -347,6 +348,8 @@ export function FieldIssueModal({
           </div>
 
           {/* 버튼 */}
+          {mode === "edit" && issue && <WhiteboardEvidence entityType="FIELD_ISSUE" entityId={issue.id} />}
+
           <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-slate-200 dark:border-slate-700">
             <button
               type="button"

@@ -16,6 +16,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { X, Loader2 } from "lucide-react";
+import { WhiteboardEvidence } from "@/components/whiteboard/WhiteboardEvidence";
 import {
   type CustomerRequirement,
   type CustomerRequirementFormData,
@@ -293,6 +294,8 @@ export function CustomerRequirementModal({
           </div>
 
           {/* 버튼 */}
+          {mode === "edit" && requirement && <WhiteboardEvidence entityType="REQUIREMENT" entityId={requirement.id} />}
+
           <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-slate-200 dark:border-slate-700">
             <button
               type="button"

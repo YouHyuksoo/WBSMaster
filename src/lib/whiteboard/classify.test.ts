@@ -6,6 +6,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 목 객체는 prisma 모양을 흉내만 낸다
   const d: Record<string, any> = {
     whiteboardPiece: { count: vi.fn(), findMany: vi.fn() },
     whiteboardCandidate: { updateMany: vi.fn(), create: vi.fn() },
@@ -62,7 +63,7 @@ describe("executeRun", () => {
       { type: "FIELD_ISSUE", title: "A", fields: { title: "A" }, sources: [{ pieceId: "p2" }] },
       { type: "TASK", title: "B", fields: { title: "B" }, sources: [{ pieceId: "p1" }] },
     ])));
-    const saved = db.whiteboardCandidate.create.mock.calls.map((c: any[]) => [c[0].data.title, c[0].data.status, c[0].data.discardReason]);
+    const saved = (db.whiteboardCandidate.create.mock.calls as { data: { title: string; status: string; discardReason: string | null } }[][]).map((c) => [c[0].data.title, c[0].data.status, c[0].data.discardReason]);
     expect(saved).toEqual([["A", "DISCARDED", "SUPERSEDED"], ["B", "PENDING", null]]);
     expect(db.whiteboardRun.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ status: "DONE" }) }));
   });

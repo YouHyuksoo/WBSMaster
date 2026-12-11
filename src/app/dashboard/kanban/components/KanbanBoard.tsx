@@ -35,6 +35,7 @@ import { useTasks, useCreateTask, useUpdateTask, useDeleteTask, useMembers, useR
 import { useProject } from "@/contexts";
 import type { Task } from "@/lib/api";
 import { utils, writeFile } from "xlsx";
+import { WhiteboardEvidence } from "@/components/whiteboard/WhiteboardEvidence";
 
 /** 로컬 사용자 타입 */
 interface LocalUser {
@@ -1143,6 +1144,8 @@ export function KanbanBoard() {
                     </div>
                   </div>
                 </div>
+                {/* 화이트보드에서 승인해 만든 TASK 면 근거 조각 */}
+                <WhiteboardEvidence entityType="TASK" entityId={selectedTask.id} />
               </div>
 
               {/* 사이드바 푸터 */}

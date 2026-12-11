@@ -25,6 +25,7 @@ import {
   PRIORITY_CONFIG,
 } from "../types";
 import { DiscussionProgressFields } from "./DiscussionProgressFields";
+import { WhiteboardEvidence } from "@/components/whiteboard/WhiteboardEvidence";
 
 interface DiscussionItemModalProps {
   isOpen: boolean;
@@ -400,6 +401,8 @@ export function DiscussionItemModal({
           </div>
 
           {/* 버튼 */}
+          {mode === "edit" && item && <WhiteboardEvidence entityType="DISCUSSION" entityId={item.id} />}
+
           <div className="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-700">
             <button
               type="button"
