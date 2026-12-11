@@ -4,7 +4,7 @@
  * POST /api/chat 의 에이전트 경로입니다 (도구 호출을 지원하는 제공자 + 프로젝트가 선택된 경우).
  *
  * 초보자 가이드:
- * 1. 이전 대화(최근 6턴)를 읽는다 — 이번 질문을 저장하기 전에 (중복 방지)
+ * 1. 이전 대화(최근 6턴)를 읽는다 — 이번 질문을 저장하기 전에 (중복 방지). 확인 카드는 처리 상태와 함께, 등록 초안 근거는 마지막 제안 뒤 입력만
  * 2. 질문 저장 → runAgent (도구 선택·실행) → 답 저장 (도구 요약 toolSummary, 확인 카드 pendingActionId 포함)
  * 3. 응답: 기존 채팅 응답 필드 + pendingAction · candidates · usedFallback
  * - 권한 확인(assertProjectAccess)은 라우트가 먼저 한다.
@@ -15,7 +15,7 @@ import { prisma } from "@/lib/prisma";
 import type { AuthUser } from "@/lib/auth";
 import type { LLMClient } from "@/lib/llm/client-base";
 import "@/lib/chat-tools";
-import { loadConversation } from "./context";
+import { loadAgentContext } from "./context";
 import { runAgent } from "./run-agent";
 import { buildSystemPrompt } from "./system-prompt";
 import { answerIntake } from "@/lib/chat-intake/handle";
@@ -34,9 +34,9 @@ export async function answerWithAgent(opts: {
   const { user, projectId, message, client, promptConfig } = opts;
   const startTime = Date.now();
 
-  const [project, history] = await Promise.all([
+  const [project, { history, priorUserInputs }] = await Promise.all([
     prisma.project.findUnique({ where: { id: projectId }, select: { name: true } }),
-    loadConversation(prisma, user.id, projectId),
+    loadAgentContext(prisma, user.id, projectId),
   ]);
 
   await prisma.chatHistory.create({ data: { userId: user.id, projectId, role: "user", content: message } });
@@ -46,7 +46,8 @@ export async function answerWithAgent(opts: {
     onIntake: async (target) => {
       const reply = await answerIntake(user, projectId, message, client, { intakeTarget: target, requestId: opts.requestId }, {
         persistHistory: false,
-        priorSources: history.filter((h) => h.role === "user").map((h, i) => ({ id: `history:${i}`, location: "이전 사용자 입력", text: h.content })),
+        // 이미 제안한 요청은 빼고, 마지막 제안 뒤의 입력만 근거로 넘긴다 (앞 등록이 새 초안에 다시 들어가지 않게)
+        priorSources: priorUserInputs.map((text, i) => ({ id: `history:${i}`, location: "이전 사용자 입력", text })),
       });
       return reply as { content: string; intake: IntakeView; pendingAction?: AgentResult["pendingAction"] };
     },
