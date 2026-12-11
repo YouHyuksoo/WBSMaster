@@ -176,6 +176,8 @@ model Project {
   progressBaselines             ProgressBaseline[]
   progressReportSnapshots       ProgressReportSnapshot[]
   progressManualActuals         ProgressManualActual[]
+  whiteboardPieces              WhiteboardPiece[] // 화이트보드 조각
+  whiteboardRuns                WhiteboardRun[] // 화이트보드 AI 분류 실행
 
   toBeOverview ToBeOverview? // TO-BE 설계 총괄 (프로젝트당 1개)
   @@map("projects")
@@ -2939,4 +2941,101 @@ model WbsProgressLog {
 
   @@index([wbsId])
   @@map("wbs_progress_logs")
+}
+
+// ============================================================
+// 화이트보드 (원재료 조각 → AI 분류 → 승인 등록)
+// 설계: docs/specs/2026-12-11-whiteboard-design.md
+// 넣은 사람 · 실행한 사람은 users 외래키 없이 id · 이름을 그대로 남긴다 (근거 기록이라 사용자가 지워져도 남아야 한다)
+// ============================================================
+
+/// 화이트보드 조각 (글 · 그림 · 문서). 등록된 후보의 근거면 지울 수 없다
+model WhiteboardPiece {
+  id            String    @id @default(uuid())
+  kind          String // TEXT(글) / IMAGE(그림) / FILE(문서)
+  title         String?
+  text          String? // 글 조각 본문 또는 문서에서 뽑은 글
+  storageKey    String? // 그림 · 문서 원본 (private/whiteboard/...)
+  fileName      String?
+  mimeType      String?
+  size          Int?
+  segments      Json      @default("[]") // 문서 추출 위치별 글
+  createdById   String
+  createdByName String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  archivedAt    DateTime? // 보관(목록에서 숨김)
+
+  projectId String
+  project   Project               @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  evidence  WhiteboardEvidence[]
+
+  @@index([projectId, archivedAt])
+  @@map("whiteboard_pieces")
+}
+
+/// AI 분류 실행 (조각 묶음 하나를 한 번 분류)
+model WhiteboardRun {
+  id              String    @id @default(uuid())
+  pieceIds        String[]
+  status          String    @default("RUNNING") // RUNNING / DONE / ERROR
+  model           String?
+  error           String?
+  notes           Json      @default("[]") // 잘린 조각 · 버린 후보 이유
+  requestedById   String
+  requestedByName String?
+  startedAt       DateTime  @default(now())
+  completedAt     DateTime?
+
+  projectId  String
+  project    Project               @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  candidates WhiteboardCandidate[]
+
+  @@index([projectId, startedAt])
+  @@map("whiteboard_runs")
+}
+
+/// 분류 후보 (승인하면 요구사항 · 이슈사항 · 협의요청 · TASK 로 등록)
+model WhiteboardCandidate {
+  id            String    @id @default(uuid())
+  type          String // REQUIREMENT / FIELD_ISSUE / DISCUSSION / TASK / NONE
+  title         String
+  fields        Json
+  reason        String?
+  status        String    @default("PENDING") // PENDING / APPROVING / APPROVED / DISCARDED
+  discardReason String? // USER / SUPERSEDED / NONE
+  imageUnread   Boolean   @default(false) // 근거 그림을 AI 가 읽지 못함
+  similar       Json      @default("[]") // 비슷한 기존 항목
+  entityType    String?
+  entityId      String?
+  entityCode    String?
+  claimedAt     DateTime? // 승인 선점 시각 (APPROVING)
+  decidedById   String?
+  decidedAt     DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  projectId String
+  runId     String
+  run       WhiteboardRun        @relation(fields: [runId], references: [id], onDelete: Cascade)
+  evidence  WhiteboardEvidence[]
+
+  @@index([projectId, status])
+  @@index([entityType, entityId])
+  @@index([runId])
+  @@map("whiteboard_candidates")
+}
+
+/// 후보 ↔ 근거 조각
+model WhiteboardEvidence {
+  id          String  @id @default(uuid())
+  quote       String? // AI 가 인용한 문장
+  candidateId String
+  candidate   WhiteboardCandidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  pieceId     String
+  piece       WhiteboardPiece     @relation(fields: [pieceId], references: [id], onDelete: Restrict)
+
+  @@unique([candidateId, pieceId])
+  @@index([pieceId])
+  @@map("whiteboard_evidence")
 }
