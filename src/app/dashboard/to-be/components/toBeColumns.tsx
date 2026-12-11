@@ -3,7 +3,8 @@
  * @description TO-BE 총괄표(공용 그리드) 컬럼과 수정 · 삭제 동작입니다.
  * 초보자 가이드:
  * - 정렬 · 필터는 표시값(라벨)으로 동작하도록 accessorFn 으로 라벨을 넘긴다
- * - 연결 AS-IS · 연결 SFR · 연결 WBS 는 코드 목록을 쉼표로 보여 주고 마우스를 올리면 전체를 보여 준다
+ * - 연결 AS-IS · 연결 WBS 는 코드 목록을 쉼표로 보여 주고 마우스를 올리면 전체를 보여 준다
+ * - 연결 SFR 은 칸을 넓히고 줄을 바꿔 전부 보여 준다 (SFR 이 많은 업무는 행이 높아진다)
  * - SFR · WBS 가 비었을 때 "미연결" 경고는 구현 대상(유지 · 폐지 제외)에만 보인다
  */
 import type { ColumnDef } from "@tanstack/react-table";
@@ -49,8 +50,11 @@ export function createToBeColumns(actions: ToBeActions): ColumnDef<ToBeItem, unk
     { id: "asIs", header: "연결 AS-IS", size: 160, accessorFn: (r) => r.asIsItems.map((a) => a.asIsManagementNo ?? a.taskName).join(", "),
       meta: { filterPlaceholder: "AS-IS 검색" },
       cell: ({ row }) => longText("연결 AS-IS", row.original.asIsItems.map((a) => `${a.asIsManagementNo ?? ""} ${a.taskName}`.trim()).join("\n"), 160) },
-    { id: "sfr", header: "연결 SFR", size: 150, accessorFn: (r) => r.sfrCodes.join(", "), meta: { filterPlaceholder: "SFR 검색" },
-      cell: ({ row }) => row.original.sfrCodes.length ? longText("연결 SFR", row.original.sfrCodes.join(", "), 150) : missing(row.original) },
+    { id: "sfr", header: "연결 SFR", size: 300, minSize: 160, accessorFn: (r) => r.sfrCodes.join(", "), meta: { filterPlaceholder: "SFR 검색" },
+      // 칸이 줄 바꿈 없이(nowrap) 그려지므로 너비를 칼럼 크기로 묶어야 줄이 바뀐다 (칼럼 너비를 바꿔도 따라간다)
+      cell: ({ row, column }) => row.original.sfrCodes.length
+        ? <span className="block whitespace-normal break-words tabular-nums leading-5" style={{ width: column.getSize() - 24 }}>{row.original.sfrCodes.join(", ")}</span>
+        : missing(row.original) },
     { id: "wbs", header: "연결 WBS", size: 130, accessorFn: (r) => r.wbsItems.map((w) => w.code).join(", "), meta: { filterPlaceholder: "WBS 검색", align: "left" },
       cell: ({ row }) => row.original.wbsItems.length
         ? <HoverTooltip label="연결 WBS" content={row.original.wbsItems.map((w) => `${w.code} ${w.name}`).join("\n")}><span className="block truncate tabular-nums" style={{ maxWidth: 106 }}>{row.original.wbsItems.map((w) => w.code).join(", ")}</span></HoverTooltip>
