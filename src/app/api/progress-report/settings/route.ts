@@ -84,6 +84,10 @@ export async function PUT(request: NextRequest) {
     if (Array.isArray(body.sprints)) {
       sprints = (body.sprints as Sprint[]).filter((s) => s && typeof s.wbsId === "string");
       if (sprints.some((s) => !/^\d{4}-\d{2}-\d{2}$/.test(String(s.deadline)))) return bad("단기 프로젝트 마감일을 넣어 주세요.");
+      const day = (v: unknown) => v == null || /^\d{4}-\d{2}-\d{2}$/.test(String(v));
+      const stages = sprints.flatMap((s) => (Array.isArray(s.stages) ? s.stages : []));
+      if (stages.some((st) => !st || !day(st.start) || !day(st.end))) return bad("단기 프로젝트 단계의 날짜 형식이 올바르지 않습니다.");
+      if (stages.some((st) => st.start && st.end && st.start > st.end)) return bad("단기 프로젝트 단계의 시작일이 종료일보다 늦습니다.");
       if (!(await allWbsInProject(projectId, sprints.map((s) => s.wbsId)))) return bad("이 프로젝트의 WBS 작업이 아닙니다.");
     }
     let wbsAreas: { wbsId: string; areaId: string | null }[] | null = null;

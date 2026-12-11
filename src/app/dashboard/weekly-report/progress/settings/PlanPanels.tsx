@@ -5,7 +5,7 @@
  *
  * 초보자 가이드:
  * 1. 단계 배치: 분석·설계 · 개발 · 테스트 · 오픈 띠가 어느 WBS 기간을 쓰는지 (처음엔 WBS 코드로 채운 초기값, 저장해야 보고서에 쓰인다)
- * 2. 단기 프로젝트: 시연 개발처럼 마감이 따로 있는 묶음. 마감일로 D-day, 단계 이름으로 마감 마일스톤
+ * 2. 단기 프로젝트: 시연 개발처럼 마감이 따로 있는 묶음. 마감일로 D-day, 단계 이름으로 마감 마일스톤, 단계 시작 · 종료일로 1장 간트의 단기 프로젝트 단계 띠
  * 3. 마일스톤: 하루짜리 말단 작업은 자동, 여기서 더하거나 뺀다
  */
 
@@ -72,7 +72,7 @@ export function SprintPanel({ projectId, settings, active }: P) {
             <input type="date" className={INPUT} value={s.deadline ?? ""} onChange={(e) => upd(i, { deadline: e.target.value })} aria-label="마감일" />
             <Button variant="outline" size="sm" onClick={() => setList(list.filter((_, j) => j !== i))}>삭제</Button>
           </div>
-          <p className="text-xs text-text-secondary">단계 (마지막 단계 이름이 마감 마일스톤이 된다)</p>
+          <p className="text-xs text-text-secondary">단계 — 시작 · 종료일을 넣으면 1장 간트에 단기 프로젝트 단계 띠로 나간다. 날짜가 빈 단계는 띠에서 빠진다. 마지막 단계 이름은 마감 마일스톤이 된다.</p>
           {s.stages.map((st, k) => (
             <div key={k} className="grid grid-cols-[1fr_10rem_10rem_auto] gap-2">
               <input className={INPUT} value={st.name} onChange={(e) => upd(i, { stages: s.stages.map((x, m) => (m === k ? { ...x, name: e.target.value } : x)) })} placeholder="단계 이름" />

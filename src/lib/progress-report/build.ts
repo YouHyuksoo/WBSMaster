@@ -55,6 +55,8 @@ export function buildReport(input: ReportInput): ReportModel {
     };
   });
 
+  const sprintStages = input.sprints.flatMap((s) => s.stages.filter((st) => st.name.trim()).map((st, k) => ({ key: `${s.wbsId}-${k}`, name: c(st.name.trim(), "sprint"), start: c(st.start, "sprint"), end: c(st.end, "sprint") })));
+
   const msWbs = milestoneWbs(input);
   const milestones = [
     ...msWbs.map((w) => ({ key: w.id, name: c(w.name, "milestone", w.id), date: c(planById.get(w.id)?.end ?? w.end, "milestone", w.id) })),
@@ -111,7 +113,7 @@ export function buildReport(input: ReportInput): ReportModel {
       isoWeek: c(`${iso.year}년 W${iso.week}`, "week"), weekRange: c(`${input.weekStart} ~ ${input.weekEnd}`, "week"),
       logo: c(input.setting?.logoPath, "logo"), dDay: c(dl ? dayDiff(asOf, dl) : null, "sprint"), baselineVersion: input.baseline?.version ?? null,
     },
-    slide1: { phases, gantt, milestones, areas: areaRows, chart: { weeks, weekEnds, plan: planSeries.map((v) => c(v, "weeklyPlan")), actual: actualCells, rate } },
+    slide1: { phases, sprintStages, gantt, milestones, areas: areaRows, chart: { weeks, weekEnds, plan: planSeries.map((v) => c(v, "weeklyPlan")), actual: actualCells, rate } },
     slide2: { sprintTasks: sprintTaskRows, sprintName: c(input.sprints[0] ? wbsById.get(input.sprints[0].wbsId)?.name : null, "sprint") },
     ...records.slides,
   };

@@ -6,6 +6,7 @@
  * 초보자 가이드:
  * 1. 슬라이드 5장 · 제목 · 보고 주차 강조
  * 2. 출처 보기에서 빈 칸("-")을 누르면 그 값을 넣는 화면으로 이동
+ * 3. 단기 프로젝트 단계 띠는 날짜 있는 단계가 있을 때만 줄이 생긴다
  */
 
 import { describe, expect, it, vi } from "vitest";
@@ -27,6 +28,16 @@ describe("ReportPreview", () => {
     const cur = container.querySelector(".gwk.cur");
     expect(cur?.textContent).toBe("7");
     expect(container.querySelector("th.cur")?.textContent).toContain("7주차");
+  });
+  it("단기 프로젝트 단계 띠: 날짜 있는 단계만 그리고, 없으면 줄이 없다", () => {
+    const { container, unmount } = render(<ReportPreview model={buildReport(inputWeek7())} showSources={false} />);
+    expect(Array.from(container.querySelectorAll(".gst")).map((e) => e.getAttribute("title"))).toEqual(["고객 시연 12/21~12/24"]);
+    expect(screen.getAllByText("단기 프로젝트 단계").length).toBeGreaterThan(0);
+    unmount();
+    const sprints = [{ wbsId: "w3", deadline: "2026-12-24", stages: [{ name: "분석", start: null, end: null }] }];
+    const r2 = render(<ReportPreview model={buildReport(inputWeek7({ sprints }))} showSources={false} />);
+    expect(r2.container.querySelectorAll(".gst")).toHaveLength(0);
+    expect(screen.queryAllByText("단기 프로젝트 단계")).toHaveLength(0);
   });
   it("출처 보기: 빈 제목 칸을 누르면 설정 화면으로 이동", () => {
     const base = inputWeek7();

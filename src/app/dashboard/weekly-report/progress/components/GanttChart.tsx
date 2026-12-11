@@ -8,12 +8,13 @@
  * 2. 파란 테두리 = 계획 기간, 빨간 막대 = 실적 % 만큼, 빨간 테두리 = 단기 프로젝트(시연 개발 등)
  * 3. 보고 주차 열은 #E4ECFF
  * 4. 마일스톤 이름이 가까우면 아래 줄로 엇갈려 놓는다 (milestoneLanes, PPTX 와 같은 계산)
+ * 5. 단기 프로젝트 단계에 시작 · 종료일이 있으면 단계 띠 아래에 진한 빨강 띠로 그린다 (없으면 줄 자체를 그리지 않는다)
  */
 
 "use client";
 
 import type { ReportModel } from "@/lib/progress-report/model";
-import { ganttGeom, labelWidth, milestoneLanes } from "@/lib/progress-report/gantt-geom";
+import { bandLabel, ganttGeom, labelWidth, milestoneLanes, stageBands } from "@/lib/progress-report/gantt-geom";
 import { fmtMd, fmtPct, V, VerdictCell } from "./slide-kit";
 
 const W = 820;
@@ -31,6 +32,7 @@ export function GanttChart({ model }: { model: ReportModel }) {
   const ms = slide1.milestones.filter((m) => m.date.value).map((m) => ({ m, x: px(m.date.value!), text: `${m.name.value ?? "-"} ${fmtMd(m.date.value!)}` }));
   const lanes = milestoneLanes(ms.map((o) => ({ x: o.x, w: labelWidth(o.text) })));
   const nLanes = Math.max(1, ...lanes.map((l) => l + 1));
+  const stages = stageBands(model);
   return (
     <div className="gt">
       <div className="ghead" style={{ height: 18 }}>
@@ -56,6 +58,19 @@ export function GanttChart({ model }: { model: ReportModel }) {
         </div>
         <div className="gcols" />
       </div>
+      {stages.length > 0 && (
+        <div className="grow" style={{ height: 30 }}>
+          <div className="glab"><b>단기 프로젝트 단계</b></div>
+          <div className="garea">
+            {stages.map((st, i) => {
+              const range = `${fmtMd(st.start)}~${fmtMd(st.end)}`;
+              const width = span(st.start, st.end);
+              return <div key={st.key} className={`gph gst l${i % 2}`} style={{ left: px(st.start), width }} title={`${st.name} ${range}`}>{bandLabel(st.name, range, width)}</div>;
+            })}
+          </div>
+          <div className="gcols" />
+        </div>
+      )}
       <div className="grow" style={{ height: 30 + (nLanes - 1) * 12 }}>
         <div className="glab"><b>마일스톤</b></div>
         <div className="garea">
@@ -93,6 +108,7 @@ export function GanttChart({ model }: { model: ReportModel }) {
         <span><i style={{ background: "rgba(0,112,192,.22)", border: "1px solid #0070C0" }} />계획 기간</span>
         <span><i style={{ background: "#FF0000" }} />실적(진척 %)</span>
         <span><i style={{ border: "2px solid #FF0000" }} />단기 프로젝트</span>
+        {stages.length > 0 && <span><i style={{ background: "#C00000" }} />단기 프로젝트 단계</span>}
         <span><i style={{ background: "#E4ECFF" }} />보고 주차</span>
       </div>
     </div>

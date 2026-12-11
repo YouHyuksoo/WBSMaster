@@ -6,7 +6,8 @@
  * 초보자 가이드:
  * 1. 가로 폭(기본 820px)이 프로젝트 첫 주 월요일 ~ 전체 종료일
  * 2. 전체 행(isTotal)의 시작 · 종료가 없으면 null
- * 3. 마일스톤 이름은 milestoneLanes 로 줄을 나눠 엇갈리게 놓는다 (회귀: 12/28 · 1/4 처럼 가까운 이름이 겹쳤다)
+ * 3. 단기 프로젝트 단계 띠는 stageBands 로 고르고, 띠 안 글자는 bandLabel 로 정한다 (미리보기 · PPTX 가 같은 띠를 그리게)
+ * 4. 마일스톤 이름은 milestoneLanes 로 줄을 나눠 엇갈리게 놓는다 (회귀: 12/28 · 1/4 처럼 가까운 이름이 겹쳤다)
  */
 
 import type { ReportModel } from "./model";
@@ -38,6 +39,17 @@ export function ganttGeom(model: ReportModel, W = 820): GanttGeom | null {
     d = next;
   }
   return { px, span, weekW: W / (days / 7), nWeeks: Math.ceil(days / 7), months };
+}
+
+/** 간트에 그릴 단기 프로젝트 단계: 시작 · 종료일이 둘 다 있는 것만 (옛 확정본에는 칸이 없어 빈 목록) */
+export function stageBands(model: ReportModel): { key: string; name: string; start: string; end: string }[] {
+  return (model.slide1.sprintStages ?? []).flatMap((st) => (st.start.value && st.end.value ? [{ key: st.key, name: st.name.value ?? "-", start: st.start.value, end: st.end.value }] : []));
+}
+
+/** 띠 안 글자: 이름 + 기간이 폭에 들어가면 둘 다, 좁으면 이름만 (기간 글자가 중간에 잘려 보이지 않게) */
+export function bandLabel(name: string, range: string, width: number, pad = 10): string {
+  const full = `${name} ${range}`;
+  return labelWidth(full) + pad <= width ? full : name;
 }
 
 /** 이름 글자 폭 어림 (px): 한글 · 한자는 글자 크기만큼, 나머지는 0.6배 */

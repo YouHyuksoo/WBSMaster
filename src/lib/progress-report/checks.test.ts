@@ -41,6 +41,15 @@ describe("runChecks", () => {
     expect(blocks(cs)).toEqual([]);
     expect(cs.map((c) => c.field)).toEqual(expect.arrayContaining(["logo", "wbsArea", "weeklyActual"]));
   });
+  it("날짜 없는 단기 프로젝트 단계 → WARN sprint (확정은 막지 않는다)", () => {
+    expect(runChecks(inputWeek7()).some((c) => c.message.includes("단계 띠"))).toBe(false);
+    const sprints = [{ wbsId: "w3", deadline: "2026-12-24", stages: [{ name: "분석", start: "2026-12-01", end: null }, { name: "시연", start: "2026-12-21", end: "2026-12-24" }] }];
+    const cs = runChecks(inputWeek7({ sprints }));
+    expect(blocks(cs)).toEqual([]);
+    const w = cs.find((c) => c.message.includes("단계 띠"))!;
+    expect(w).toEqual(expect.objectContaining({ level: "WARN", field: "sprint" }));
+    expect(w.message).toContain("1개(분석)");
+  });
   it("1주차 이전 주도 예외 없이 WARN", () => {
     expect(() => runChecks(inputWeek7({ week: 0, weekStart: "2026-10-19", weekEnd: "2026-10-25" }))).not.toThrow();
   });

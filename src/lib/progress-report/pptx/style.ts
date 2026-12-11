@@ -14,7 +14,7 @@ import type { Cell, Verdict } from "../types";
 import { VERDICT_LABEL } from "../format";
 
 export const FONT = "Pretendard";
-export const C = { black: "000000", grid: "BFBFBF", cur: "E4ECFF", tot: "F2F2F2", red: "FF0000", title: "E00000", plan: "0070C0", actual: "FF0000", rate: "55B669", warn: "ED7D31", gray: "7F7F7F", dark: "404040", light: "EDEDED" };
+export const C = { black: "000000", grid: "BFBFBF", cur: "E4ECFF", tot: "F2F2F2", red: "FF0000", title: "E00000", plan: "0070C0", actual: "FF0000", rate: "55B669", warn: "ED7D31", gray: "7F7F7F", dark: "404040", light: "EDEDED", stage: "C00000", stage2: "7F0000" };
 export const VERDICT_COLOR: Record<Verdict, string> = { OK: "55B669", RISK: "ED7D31", LATE: "FF0000" };
 
 /** px → 인치 */

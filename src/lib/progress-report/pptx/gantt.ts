@@ -8,10 +8,11 @@
  * 2. 계획 막대 = 파란 테두리, 실적 = 빨간 막대(진척 % 길이), 단기 프로젝트 = 빨간 테두리 + D-day
  * 3. 오른쪽 계획 · 실적 · 판정 열은 글자
  * 4. 마일스톤 이름은 미리보기와 같은 milestoneLanes 로 줄을 나눠 엇갈리게 놓는다
+ * 5. 단기 프로젝트 단계 띠는 미리보기와 같은 stageBands · bandLabel 로 그린다 (날짜 있는 단계가 없으면 줄을 만들지 않는다)
  */
 
 import type PptxGenJS from "pptxgenjs";
-import { ganttGeom, labelWidth, milestoneLanes } from "../gantt-geom";
+import { bandLabel, ganttGeom, labelWidth, milestoneLanes, stageBands } from "../gantt-geom";
 import { fmtMd, fmtPct, VERDICT_LABEL } from "../format";
 import type { Deck } from "./frame";
 import { C, FONT, VERDICT_COLOR, i, pt, t } from "./style";
@@ -50,6 +51,16 @@ export function drawGantt(d: Deck, s: PptxGenJS.Slide, top: number): number {
     txt(`${p.phase} ${fmtMd(p.start.value)}~${fmtMd(p.end.value)}`, x + 4, y + 2 + (k % 2) * 14, Math.max(w - 4, 10), 12, { color: "FFFFFF", bold: true, fontSize: pt(10), fit: "shrink" });
   });
   y += 32;
+  const stages = stageBands(d.model);
+  if (stages.length) {
+    txt("단기 프로젝트 단계", LX, y, 180, 30, { bold: true, fontSize: pt(12) });
+    stages.forEach((st, k) => {
+      const x = AX + g.px(st.start), w = g.span(st.start, st.end);
+      s.addShape(R, { x: i(x), y: i(y + 2 + (k % 2) * 14), w: i(w), h: i(12), fill: { color: k % 2 ? C.stage2 : C.stage }, line: { color: "FFFFFF", width: 1 } });
+      txt(bandLabel(st.name, `${fmtMd(st.start)}~${fmtMd(st.end)}`, w), x + 4, y + 2 + (k % 2) * 14, Math.max(w - 4, 10), 12, { color: "FFFFFF", bold: true, fontSize: pt(10), fit: "shrink" });
+    });
+    y += 32;
+  }
   const ms = slide1.milestones.filter((m) => m.date.value).map((m) => ({ x: AX + g.px(m.date.value!), text: `${t(m.name)} ${fmtMd(m.date.value!)}` }));
   const lanes = milestoneLanes(ms.map((o) => ({ x: o.x, w: labelWidth(o.text) })));
   const nLanes = Math.max(1, ...lanes.map((l) => l + 1));

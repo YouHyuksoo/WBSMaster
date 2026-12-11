@@ -90,6 +90,8 @@ export interface ReportModel {
   };
   slide1: {
     phases: { phase: Phase; start: Cell<Day>; end: Cell<Day>; progress: Cell<number> }[];
+    /** 단기 프로젝트 단계 띠 (설정의 단계 이름 · 시작 · 종료). 이 칸이 생기기 전 확정본에는 없다 */
+    sprintStages?: { key: string; name: Cell<string>; start: Cell<Day>; end: Cell<Day> }[];
     gantt: GanttRow[];
     milestones: { key: string; name: Cell<string>; date: Cell<Day> }[];
     areas: AreaRow[];

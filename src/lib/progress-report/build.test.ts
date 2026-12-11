@@ -59,6 +59,13 @@ describe("buildReport", () => {
     expect(m.slide5.nextPlanSource).toBe("wbs");
     expect(m.slide5.nextPlan.map((x) => x.code.value)).toEqual(["1", "3.5", "3.7"]);
   });
+  it("단기 프로젝트 단계: 이름 있는 단계만, 날짜는 설정 값 그대로 (빈 날짜는 null)", () => {
+    expect(m.slide1.sprintStages!.map((s) => [s.name.value, s.start.value, s.end.value])).toEqual([["고객 시연", "2026-12-21", "2026-12-24"]]);
+    const sprints = [{ wbsId: "w3", deadline: "2026-12-24", stages: [{ name: "분석", start: "2026-12-01", end: "2026-12-05" }, { name: " ", start: "2026-12-06", end: "2026-12-07" }, { name: "설계", start: null, end: null }] }];
+    const st = buildReport(inputWeek7({ sprints })).slide1.sprintStages!;
+    expect(st.map((s) => [s.name.value, s.start.value, s.end.value])).toEqual([["분석", "2026-12-01", "2026-12-05"], ["설계", null, null]]);
+    expect(new Set(st.map((s) => s.key)).size).toBe(2);
+  });
   it("모든 칸에 출처가 있다 (출처 없는 값 금지)", () => {
     const bad: string[] = [];
     walk(m, "", bad);
