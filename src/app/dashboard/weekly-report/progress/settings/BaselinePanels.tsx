@@ -4,7 +4,7 @@
  * 계획 기준 · 지난 주차 수기 실적 패널.
  *
  * 초보자 가이드:
- * 1. 계획 기준: 계획 % 와 판정의 잣대. 처음 한 번 확정하고, WBS 일정 · 가중치가 바뀌면 사유와 함께 반영한다 (반영 기록이 3장 계획 변경)
+ * 1. 계획 기준: 계획 % 와 판정의 잣대. 처음 한 번 확정하고, WBS 일정 · 가중치가 바뀌면 사유와 함께 반영한다 (반영 기록이 4장 계획 변경)
  * 2. 수기 실적: 확정본이 없는 지난 주차의 누계 실적 % (처음 몇 주용). 확정된 주차는 확정본이 근거라 막힌다
  */
 
@@ -35,7 +35,7 @@ export function BaselinePanel({ projectId, active }: { projectId: string; active
     } catch (e) { toast.error(err(e)); }
   };
   return (
-    <Panel id="baseline" title="계획 기준" desc={"계획 % · 판정을 재는 잣대(WBS 일정 · 가중치 사본). 확정 전에는 현재 WBS 로 계산하고 보고서에 \"기준 확정 전\"이 붙는다. 확정 뒤 WBS 가 바뀌면 사유 · 근거 회의와 함께 새 버전으로 남기고, 3장 계획 변경에 나간다."} active={active}>
+    <Panel id="baseline" title="계획 기준" desc={"계획 % · 판정을 재는 잣대(WBS 일정 · 가중치 사본). 확정 전에는 현재 WBS 로 계산하고 보고서에 \"기준 확정 전\"이 붙는다. 확정 뒤 WBS 가 바뀌면 사유 · 근거 회의와 함께 새 버전으로 남기고, 4장 계획 변경에 나간다."} active={active}>
       {!data ? <p className="text-sm text-text-secondary">불러오는 중...</p> : !data.current ? (
         <div className="flex items-center gap-3">
           <span className="text-sm text-text-secondary">아직 기준이 없습니다. 지금 WBS 를 처음 기준(v1)으로 확정합니다.</span>
@@ -50,7 +50,7 @@ export function BaselinePanel({ projectId, active }: { projectId: string; active
               <ul className="max-h-40 overflow-auto rounded-lg border border-border dark:border-border-dark px-3 py-2 text-xs text-text dark:text-white space-y-0.5">
                 {data.pending.map((d, i) => <li key={i}>{describeDiff(d)}</li>)}
               </ul>
-              <textarea className={INPUT} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="변경 사유 (필수, 3장 계획 변경에 나온다)" rows={2} />
+              <textarea className={INPUT} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="변경 사유 (필수, 4장 계획 변경에 나온다)" rows={2} />
               <div className="grid grid-cols-2 gap-2">
                 <input type="date" className={INPUT} value={decidedAt} onChange={(e) => setDecidedAt(e.target.value)} aria-label="협의일" />
                 <select className={INPUT} value={minuteId} onChange={(e) => setMinuteId(e.target.value)} aria-label="근거 회의록">

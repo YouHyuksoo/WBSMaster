@@ -13,7 +13,7 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 import { REPORT_FIELDS, fieldHref } from "@/lib/progress-report/fields";
-import { VERDICT_LABEL, fmtMd, fmtPct, logoUrl, slideTitle } from "@/lib/progress-report/format";
+import { VERDICT_LABEL, fmtMd, fmtPct, logoUrl, reportDates, slideTitle } from "@/lib/progress-report/format";
 import type { Cell, Verdict } from "@/lib/progress-report/types";
 import type { ReportModel } from "@/lib/progress-report/model";
 
@@ -52,9 +52,10 @@ export function Sub({ children, note }: { children: ReactNode; note?: ReactNode 
   );
 }
 
-/** 슬라이드 틀: 빨간 세로선 제목 · 주차 · 로고 · 쪽 번호 */
+/** 슬라이드 틀: 빨간 세로선 제목 · 주차 · 보고일(그 주차 다음 월요일) · 로고 · 쪽 번호 */
 export function Slide({ model, title, page, children }: { model: ReportModel; title: string; page: number; children: ReactNode }) {
   const { meta } = model;
+  const rd = reportDates(meta.weekRange.value);
   return (
     <section className="slide" data-testid="report-slide">
       <div className="tt">
@@ -62,7 +63,7 @@ export function Slide({ model, title, page, children }: { model: ReportModel; ti
         <V c={meta.title} f={(t) => slideTitle(t, title)} />
       </div>
       <div className="wkno">
-        <V c={meta.isoWeek} /> · <V c={meta.week} f={(w) => `${w}주차`} />
+        <V c={meta.isoWeek} /> · <V c={meta.week} f={(w) => `${w}주차`} />{rd && ` · ${rd.reportDay} 보고`}
       </div>
       {meta.logo.value ? (
         // eslint-disable-next-line @next/next/no-img-element

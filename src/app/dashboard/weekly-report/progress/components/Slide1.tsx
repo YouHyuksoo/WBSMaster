@@ -19,7 +19,7 @@ export function Slide1({ model }: { model: ReportModel }) {
   const { slide1, slide2 } = model;
   return (
     <Slide model={model} title="진행 현황" page={1}>
-      <Sub note="(일정 · 진척 · 마일스톤 = WBS, 계획 % = 오늘까지 경과 비율)">전체 일정 · 현재 위치</Sub>
+      <Sub note="(일정 · 진척 · 마일스톤 = WBS, 계획 % = 기준일까지 경과 비율)">전체 일정 · 현재 위치</Sub>
       <GanttChart model={model} />
       <div className="row2" style={{ marginTop: 26 }}>
         <div>

@@ -1,28 +1,75 @@
 /**
  * @file src/app/dashboard/weekly-report/progress/components/Slides34.tsx
  * @description
- * 3 · 4장: 이슈 · 협의사항 · 계획 변경(한 장), 금주 진행 · 차주 계획.
+ * 3 · 4장: 전주 실적 · 금주 계획, 이슈 · 협의사항 · 계획 변경(한 장, 맨 뒤).
  *
  * 초보자 가이드:
- * 1. 3장은 위에서부터 이슈(해결책 · 권장안) → 협의사항 → 계획 변경 순서다 (2026-12-14 이슈사항 장과 협의사항 · 계획 변경 장을 한 장으로 합쳤다)
+ * 1. 4장은 위에서부터 이슈(해결책 · 권장안) → 협의사항 → 계획 변경 순서다 (2026-12-14 이슈사항 장과 협의사항 · 계획 변경 장을 한 장으로 합치고 맨 뒤로 보냈다)
  * 2. 이슈 · 협의는 고객사 결정이 필요하거나 진행보고에 올리기로 한 것만 나온다 (build-records 의 isReported*)
  * 3. 계획 변경은 계획 기준 변경 기록(사유 · 근거 회의)에서 온다
- * 4. 차주 계획이 주간보고에 없으면 다음 주 WBS 작업으로 채우고 그 사실을 적는다
- * 5. 모델 칸 이름은 그대로다: slide3(이슈) · slide4(협의 · 계획 변경) → 3장, slide5 → 4장 (확정본에 저장된 모양이라 바꾸지 않는다)
+ * 4. 보고는 월요일에 한다: 전주 실적 = 보고 주차(월~일)에 한 일, 금주 계획 = 보고일이 든 주(월~일). 계획이 주간 업무보고에 없으면 그 주 WBS 작업으로 채우고 그 사실을 적는다
+ * 5. 모델 칸 이름은 그대로다: slide5 → 3장, slide3(이슈) · slide4(협의 · 계획 변경) → 4장 (확정본에 저장된 모양이라 바꾸지 않는다)
  */
 
 "use client";
 
 import type { ReportModel } from "@/lib/progress-report/model";
+import { reportDates } from "@/lib/progress-report/format";
 import { fmtMd, fmtPct, Slide, Sub, V } from "./slide-kit";
 
-const rangeOf = (r: string | null) => (r ? r.split(" ~ ").map(fmtMd).join(" ~ ") : "");
-
 export function Slide3({ model }: { model: ReportModel }) {
+  const { thisWeek, unplanned, unplannedTotal, nextPlan, nextPlanSource } = model.slide5;
+  const rd = reportDates(model.meta.weekRange.value);
+  return (
+    <Slide model={model} title="전주 실적 · 금주 계획" page={3}>
+      <div className="row2" style={{ marginTop: 0 }}>
+        <div>
+          <Sub note={rd && `(${rd.resultRange})`}>전주 실적</Sub>
+          <table className="bt">
+            <thead><tr><th style={{ width: 60 }}>WBS</th><th>진행 내용</th><th style={{ width: 60 }}>진척</th><th style={{ width: 80 }}>담당</th></tr></thead>
+            <tbody>
+              {thisWeek.length === 0 && <tr><td colSpan={4} className="l"><V c={{ value: null, field: "thisWeek" }} /> 제출된 주간보고가 없습니다.</td></tr>}
+              {thisWeek.map((t) => (
+                <tr key={t.key}><td><V c={t.code} /></td><td className="l"><V c={t.title} /></td><td><V c={t.progress} f={fmtPct} /></td><td><V c={t.owner} /></td></tr>
+              ))}
+            </tbody>
+          </table>
+          <div style={{ marginTop: 16 }}>
+            <Sub note="(WBS 에 없는 요청 작업)">계획 외 작업</Sub>
+            <table className="bt">
+              <thead><tr><th>작업</th><th>요청 · 사유</th><th style={{ width: 60 }}>공수</th></tr></thead>
+              <tbody>
+                {unplanned.length === 0 && <tr><td colSpan={3} className="l">없음</td></tr>}
+                {unplanned.map((u) => (
+                  <tr key={u.key}><td className="l"><V c={u.title} /></td><td className="l"><V c={u.reason} /></td><td><V c={u.effort} f={(v) => `${v}일`} /></td></tr>
+                ))}
+                {unplanned.length > 0 && <tr className="tot"><td colSpan={2}>합계</td><td><V c={unplannedTotal} f={(v) => `${v}일`} /></td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <Sub note={[rd && `(${rd.planRange})`, nextPlanSource === "wbs" && "(주간 업무보고에 계획이 없어 WBS 일정으로 채움)"].filter(Boolean).join(" ") || undefined}>금주 계획</Sub>
+          <table className="bt">
+            <thead><tr><th style={{ width: 60 }}>WBS</th><th>계획 내용</th><th style={{ width: 80 }}>종료 예정</th></tr></thead>
+            <tbody>
+              {nextPlan.length === 0 && <tr><td colSpan={3} className="l">금주 계획이 없습니다.</td></tr>}
+              {nextPlan.map((n) => (
+                <tr key={n.key}><td><V c={n.code} /></td><td className="l"><V c={n.title} /></td><td><V c={n.due} f={fmtMd} /></td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </Slide>
+  );
+}
+
+export function Slide4({ model }: { model: ReportModel }) {
   const { issues, summary } = model.slide3;
   const { discussions, planChanges } = model.slide4;
   return (
-    <Slide model={model} title="이슈 · 협의사항 · 계획 변경" page={3}>
+    <Slide model={model} title="이슈 · 협의사항 · 계획 변경" page={4}>
       <Sub note={<V c={summary} />}>이슈 및 해결 방안 (★ 권장안)</Sub>
       {issues.length === 0 && <div className="empty">진행보고에 올릴 이슈가 없습니다.</div>}
       {issues.map((it) => (
@@ -89,54 +136,6 @@ export function Slide3({ model }: { model: ReportModel }) {
                   <td className="l"><V c={p.reason} /></td>
                   <td><V c={p.meeting} /></td>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </Slide>
-  );
-}
-
-export function Slide4({ model }: { model: ReportModel }) {
-  const { thisWeek, unplanned, unplannedTotal, nextPlan, nextPlanSource } = model.slide5;
-  const range = rangeOf(model.meta.weekRange.value);
-  return (
-    <Slide model={model} title="금주 진행 · 차주 계획" page={4}>
-      <div className="row2" style={{ marginTop: 0 }}>
-        <div>
-          <Sub note={range && `(${range})`}>금주 진행</Sub>
-          <table className="bt">
-            <thead><tr><th style={{ width: 60 }}>WBS</th><th>진행 내용</th><th style={{ width: 60 }}>진척</th><th style={{ width: 80 }}>담당</th></tr></thead>
-            <tbody>
-              {thisWeek.length === 0 && <tr><td colSpan={4} className="l"><V c={{ value: null, field: "thisWeek" }} /> 제출된 주간보고가 없습니다.</td></tr>}
-              {thisWeek.map((t) => (
-                <tr key={t.key}><td><V c={t.code} /></td><td className="l"><V c={t.title} /></td><td><V c={t.progress} f={fmtPct} /></td><td><V c={t.owner} /></td></tr>
-              ))}
-            </tbody>
-          </table>
-          <div style={{ marginTop: 16 }}>
-            <Sub note="(WBS 에 없는 요청 작업)">계획 외 작업</Sub>
-            <table className="bt">
-              <thead><tr><th>작업</th><th>요청 · 사유</th><th style={{ width: 60 }}>공수</th></tr></thead>
-              <tbody>
-                {unplanned.length === 0 && <tr><td colSpan={3} className="l">없음</td></tr>}
-                {unplanned.map((u) => (
-                  <tr key={u.key}><td className="l"><V c={u.title} /></td><td className="l"><V c={u.reason} /></td><td><V c={u.effort} f={(v) => `${v}일`} /></td></tr>
-                ))}
-                {unplanned.length > 0 && <tr className="tot"><td colSpan={2}>합계</td><td><V c={unplannedTotal} f={(v) => `${v}일`} /></td></tr>}
-              </tbody>
-            </table>
-          </div>
-        </div>
-        <div>
-          <Sub note={nextPlanSource === "wbs" ? "(주간보고 차주 계획이 없어 WBS 일정으로 채움)" : undefined}>차주 계획</Sub>
-          <table className="bt">
-            <thead><tr><th style={{ width: 60 }}>WBS</th><th>계획 내용</th><th style={{ width: 80 }}>종료 예정</th></tr></thead>
-            <tbody>
-              {nextPlan.length === 0 && <tr><td colSpan={3} className="l">차주 계획이 없습니다.</td></tr>}
-              {nextPlan.map((n) => (
-                <tr key={n.key}><td><V c={n.code} /></td><td className="l"><V c={n.title} /></td><td><V c={n.due} f={fmtMd} /></td></tr>
               ))}
             </tbody>
           </table>

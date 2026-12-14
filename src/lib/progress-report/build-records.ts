@@ -1,11 +1,11 @@
 /**
  * @file src/lib/progress-report/build-records.ts
  * @description
- * 보고서 3 · 4장(이슈 · 협의 · 계획 변경 · 금주 진행 · 계획에 없던 작업 · 차주 계획)을 만든다. 모델 칸은 slide3 · slide4(3장), slide5(4장).
+ * 보고서 3 · 4장(전주 실적 · 계획에 없던 작업 · 금주 계획 · 이슈 · 협의 · 계획 변경)을 만든다. 모델 칸은 slide5(3장), slide3 · slide4(4장, 맨 뒤).
  *
  * 초보자 가이드:
- * 1. 이슈 · 협의는 이번 주에 열려 있거나 이번 주에 결정된 건만
- * 2. 차주 계획은 주간 업무보고 차주 계획, 없으면 다음 주에 걸친 WBS 말단 작업 (nextPlanSource 로 구분)
+ * 1. 이슈 · 협의는 보고 주차(월~일)에 열려 있거나 그 주에 결정된 건만
+ * 2. 보고는 그다음 월요일에 한다: 전주 실적(thisWeek) = 보고 주차 주간 업무보고의 전주 실적, 금주 계획(nextPlan) = 같은 보고의 차주 계획, 없으면 보고일이 든 주(월~일)에 걸친 WBS 말단 작업 (nextPlanSource 로 구분)
  */
 
 import { addDays } from "./dates";
@@ -64,7 +64,7 @@ export function buildRecords(input: ReportInput, topOf: TopOf) {
   const need = reportedIssues.filter((i) => i.needsCustomerDecision).length;
   const summary = reportedIssues.length
     ? `총 ${reportedIssues.length}건 (${[...byTop].map(([n, k]) => `${n} ${k}`).join(" · ")}) 중 고객사 결정 필요 ${need}건 / 자체 처리 ${reportedIssues.length - need}건${blocked.length ? ` · 막힌 작업 ${blocked.length}건 (${blocked.join(", ")})` : ""}`
-    : "이번 주 이슈 없음";
+    : "보고할 이슈 없음";
 
   const discussions: DiscussionRow[] = reportedDiscussions.map((d) => ({
     key: d.id, code: c(d.code, "disc.base", d.id), area: c(areaLabel(d.areaId, areas), "disc.ext", d.id), title: c(d.title, "disc.base", d.id),

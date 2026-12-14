@@ -93,7 +93,7 @@ async function main() {
       earlier.push({ week, value: total.actual.value });
       rows.push({ week, model, baselineVersion: input.baseline?.version ?? null });
       const l1 = model.slide1.gantt.filter((g) => !g.isTotal).map((g) => `${String(g.label.value).split(".")[0]}:${g.actual.value}`).join(" ");
-      console.log(`${week}주차 (${input.weekStart} ~ ${input.weekEnd}, 기준일 ${input.asOf}) 계획 ${total.plan.value}% · 실적 ${total.actual.value}% · 판정 ${total.verdict.value} | 대분류 실적 ${l1} | 금주 진행 ${model.slide5.thisWeek.length} · 계획 외 ${model.slide5.unplanned.length} · 차주 계획 ${model.slide5.nextPlan.length}(${model.slide5.nextPlanSource}) · 이슈 ${model.slide3.issues.length} · 협의 ${model.slide4.discussions.length}`);
+      console.log(`${week}주차 (${input.weekStart} ~ ${input.weekEnd}, 기준일 ${input.asOf}) 계획 ${total.plan.value}% · 실적 ${total.actual.value}% · 판정 ${total.verdict.value} | 대분류 실적 ${l1} | 전주 실적 ${model.slide5.thisWeek.length} · 계획 외 ${model.slide5.unplanned.length} · 금주 계획 ${model.slide5.nextPlan.length}(${model.slide5.nextPlanSource}) · 이슈 ${model.slide3.issues.length} · 협의 ${model.slide4.discussions.length}`);
     }
     if (!apply) { console.log("미리보기만 했습니다. --apply 를 주면 위 숫자로 확정본을 넣습니다."); return; }
     await prisma.$transaction(rows.map((r) => prisma.progressReportSnapshot.upsert({

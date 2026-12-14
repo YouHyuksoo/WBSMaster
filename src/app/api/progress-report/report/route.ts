@@ -4,7 +4,7 @@
  * 고객 진행보고 생성(미리보기) API. 주차를 고르면 출처 데이터를 모아 보고서 모델과 채울 것 목록을 돌려준다 (설계 4.5 · 4.6).
  *
  * 초보자 가이드:
- * 1. GET ?projectId&week — week 없으면 이번 주 (고객사는 가장 최근 확정 주차)
+ * 1. GET ?projectId&week — week 없으면 이번 주 월요일에 보고하는 주차 = 지난 주차 (1주차 중에는 1주차, 고객사는 가장 최근 확정 주차)
  * 2. 확정본이 있으면 확정본(저장된 숫자)을, 없으면 지금 데이터로 만든 초안 + 채울 것 목록
  * 3. 고객사 소속은 확정본만 (없으면 404 "아직 확정되지 않은 주차입니다.")
  */
@@ -31,8 +31,10 @@ export async function GET(request: NextRequest) {
     const bounds = await weekBounds(projectId);
     const currentWeek = bounds.current === null ? null : Math.max(1, bounds.current);
     const confirmedWeeks = await prisma.progressReportSnapshot.findMany({ where: { projectId }, select: { weekNumber: true }, orderBy: { weekNumber: "asc" } });
+    // 보고는 월요일에 하고 실적은 그 전 일요일까지다 → 주차를 안 주면 실적이 다 쌓인 지난 주차를 보여 준다
+    const reportWeek = currentWeek === null ? null : Math.max(1, currentWeek - 1);
     // 고객사는 주차를 안 주면 가장 최근 확정본을 본다
-    const fallback = role === "CUSTOMER" ? confirmedWeeks.at(-1)?.weekNumber ?? currentWeek : currentWeek;
+    const fallback = role === "CUSTOMER" ? confirmedWeeks.at(-1)?.weekNumber ?? reportWeek : reportWeek;
     const week = parseWeek(new URL(request.url).searchParams.get("week")) ?? fallback;
     if (week === null) return bad("프로젝트 시작일이 없어 주차를 정할 수 없습니다. 프로젝트 관리에서 시작일을 넣어 주세요.");
     if (!inBounds(week, bounds)) return bad(`1 ~ ${bounds.last}주차만 볼 수 있습니다.`);

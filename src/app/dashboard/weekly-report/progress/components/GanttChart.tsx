@@ -1,7 +1,7 @@
 /**
  * @file src/app/dashboard/weekly-report/progress/components/GanttChart.tsx
  * @description
- * 1장 전체 일정 간트 (시안 v8): 월 · 프로젝트 주차 머리, 단계 띠, 마일스톤, 전체 · 대분류 막대, 오늘 선.
+ * 1장 전체 일정 간트 (시안 v8): 월 · 프로젝트 주차 머리, 단계 띠, 마일스톤, 전체 · 대분류 막대, 기준일 선(지난 주차는 그 주 일요일, 진행 중인 주차는 오늘).
  *
  * 초보자 가이드:
  * 1. 가로 820px 가 프로젝트 첫 주 월요일 ~ 종료일
@@ -103,7 +103,7 @@ export function GanttChart({ model }: { model: ReportModel }) {
           </div>
         </div>
       ))}
-      <div className="gtoday" style={{ left: 190 + px(today) }}><b>오늘 {fmtMd(today)}</b></div>
+      <div className="gtoday" style={{ left: 190 + px(today) }}><b>기준 {fmtMd(today)}</b></div>
       <div className="glgd">
         <span><i style={{ background: "rgba(0,112,192,.22)", border: "1px solid #0070C0" }} />계획 기간</span>
         <span><i style={{ background: "#FF0000" }} />실적(진척 %)</span>

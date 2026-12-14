@@ -17,7 +17,7 @@ import { C, FONT, TABLE_OPTS, i, t, td, tdCur, tdL, tdVerdict, th } from "./styl
 export function slide1(d: Deck) {
   const s = newSlide(d, "진행 현황");
   const { slide1: m, slide2 } = d.model;
-  sub(d, s, 40, 84 - 26, 1200, "전체 일정 · 현재 위치", "(일정 · 진척 · 마일스톤 = WBS, 계획 % = 오늘까지 경과 비율)");
+  sub(d, s, 40, 84 - 26, 1200, "전체 일정 · 현재 위치", "(일정 · 진척 · 마일스톤 = WBS, 계획 % = 기준일까지 경과 비율)");
   const bottom = drawGantt(d, s, 92);
   const y = Math.max(bottom + 8, 430);
   sub(d, s, 40, y, 590, "영역별 현황", slide2.sprintName.value ? `(${slide2.sprintName.value})` : undefined);

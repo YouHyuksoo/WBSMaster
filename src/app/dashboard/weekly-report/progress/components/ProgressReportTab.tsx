@@ -4,7 +4,8 @@
  * 고객 진행보고 탭 — 주차를 고르면 자동으로 모은 보고서 미리보기 · 채울 것 · 확정 · PPTX 받기.
  *
  * 초보자 가이드:
- * 1. PM: 확정 · 확정 취소 (이번 주 · 지난주만 확정)
+ * 1. 보고서 주차 = 실적이 쌓인 주(월~일), 보고일 = 그다음 월요일. 처음 열면 이번 주 월요일 보고분(지난 주차)이 보인다
+ * 1-1. PM: 확정 · 확정 취소 (이번 주 · 지난주만 확정)
  * 2. 우리 회사 멤버: 초안 · 채울 것 보기
  * 3. 고객사: 확정된 주차만 보인다 (나머지는 "아직 확정되지 않은 주차입니다")
  * 4. "출처 보기"를 켜면 빈 칸을 눌러 넣는 화면으로 간다
@@ -16,6 +17,7 @@ import { useState } from "react";
 import { Button, Icon, StatStrip, StatTile, useToast } from "@/components/ui";
 import { useConfirmReport, useInputStatus, useProgressReportData, useUnconfirmReport } from "@/hooks/useProgressReport";
 import type { ProgressRole } from "@/lib/progress-report/api-types";
+import { reportDates } from "@/lib/progress-report/format";
 import { CheckList } from "./CheckList";
 import { ReportPreview } from "./ReportPreview";
 
@@ -34,6 +36,8 @@ export function ProgressReportTab({ projectId, role }: { projectId: string; role
   const cur = data?.currentWeek ?? null;
   const confirmable = role === "PM" && shown !== undefined && cur !== null && (shown === cur || shown === cur - 1);
   const submitted = input.data?.members.filter((m) => m.submitted).length ?? 0;
+  // 주차를 바꾸는 동안에는 앞 주차 모델이 남아 있으니, 보이는 주차와 같을 때만 보고일을 적는다
+  const rd = data?.model && data.week === shown ? reportDates(data.model.meta.weekRange.value) : null;
 
   const onConfirm = async () => {
     if (shown === undefined) return;
@@ -51,7 +55,7 @@ export function ProgressReportTab({ projectId, role }: { projectId: string; role
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-1">
           <Button variant="outline" size="sm" aria-label="이전 주차" disabled={!shown || shown <= 1} onClick={() => setWeek((shown ?? 1) - 1)}><Icon name="chevron_left" size="xs" /></Button>
-          <span className="min-w-24 text-center text-sm font-semibold text-text dark:text-white">{shown ? `${shown}주차` : "-"}{shown && shown === cur ? " (이번 주)" : ""}</span>
+          <span className="min-w-24 px-1 text-center text-sm font-semibold text-text dark:text-white" title={rd ? `실적 ${rd.resultRange} · 금주 계획 ${rd.planRange}` : undefined}>{shown ? `${shown}주차` : "-"}{rd ? ` · ${rd.reportDay} 보고` : ""}{shown && shown === cur ? " (진행 중)" : ""}</span>
           <Button variant="outline" size="sm" aria-label="다음 주차" disabled={!shown || (cur !== null && shown >= cur)} onClick={() => setWeek((shown ?? 0) + 1)}><Icon name="chevron_right" size="xs" /></Button>
         </div>
         {role !== "CUSTOMER" && (

@@ -1,21 +1,23 @@
 /**
  * @file src/lib/progress-report/pptx/slides-3-4.ts
  * @description
- * PPTX 3장(이슈 · 협의사항 · 계획 변경) · 4장(금주 진행 · 차주 계획). 넘치면 같은 제목으로 다음 장.
+ * PPTX 3장(전주 실적 · 금주 계획) · 4장(이슈 · 협의사항 · 계획 변경, 맨 뒤). 넘치면 같은 제목으로 다음 장.
  *
  * 초보자 가이드:
- * 1. 3장은 위에서부터 이슈 → 협의사항 → 계획 변경을 쌓는다. 아래 끝(BOTTOM)을 넘는 덩어리부터 같은 제목의 다음 장으로 넘긴다
+ * 1. 4장은 위에서부터 이슈 → 협의사항 → 계획 변경을 쌓는다. 아래 끝(BOTTOM)을 넘는 덩어리부터 같은 제목의 다음 장으로 넘긴다
  * 2. 쌓으려면 표 높이를 미리 알아야 해서 줄 높이를 글자 수로 어림한다 (rowHeight)
- * 3. 4장 표는 한 장에 12줄
- * 4. 모델 칸 이름은 그대로다: slide3(이슈) · slide4(협의 · 계획 변경) → 3장, slide5 → 4장
+ * 3. 3장 표는 한 장에 12줄
+ * 4. 모델 칸 이름은 그대로다: slide5 → 3장, slide3(이슈) · slide4(협의 · 계획 변경) → 4장
  */
 
 import type PptxGenJS from "pptxgenjs";
-import { fmtMd, fmtPct } from "../format";
+import { fmtMd, fmtPct, reportDates } from "../format";
 import { newSlide, sub, type Deck } from "./frame";
 import { C, FONT, TABLE_OPTS, i, pt, t, td, tdL, th } from "./style";
 
 export const RECORDS_TITLE = "이슈 · 협의사항 · 계획 변경";
+/** 보고는 월요일: 전주 실적 = 보고 주차(월~일), 금주 계획 = 보고일이 든 주(월~일) */
+export const WEEK_TITLE = "전주 실적 · 금주 계획";
 const TOP = 66;
 /** 이 아래는 쪽 번호 · 로고 자리 */
 const BOTTOM = 660;
@@ -104,6 +106,35 @@ function flowTable(f: Flow, title: string, note: string | undefined, head: Row, 
 }
 
 export function slide3(d: Deck) {
+  const { thisWeek, unplanned, unplannedTotal, nextPlan, nextPlanSource } = d.model.slide5;
+  const rd = reportDates(d.model.meta.weekRange.value);
+  const PER = 12;
+  const n = Math.max(1, Math.ceil(Math.max(thisWeek.length, nextPlan.length) / PER));
+  for (let p = 0; p < n; p++) {
+    const s = newSlide(d, WEEK_TITLE);
+    sub(d, s, 40, 66, 590, "전주 실적", rd ? `(${rd.resultRange})` : undefined);
+    const a: PptxGenJS.TableRow[] = [[th("WBS"), th("진행 내용"), th("진척"), th("담당")]];
+    for (const r of thisWeek.slice(p * PER, (p + 1) * PER)) a.push([td(t(r.code)), tdL(t(r.title)), td(t(r.progress, fmtPct)), td(t(r.owner))]);
+    if (!thisWeek.length) a.push([tdL("제출된 주간보고가 없습니다.", { colspan: 4 })]);
+    s.addTable(a, { ...TABLE_OPTS, x: i(40), y: i(98), w: i(590), colW: [60, 390, 60, 80].map(i), rowH: i(22) });
+    if (p === n - 1) {
+      const uy = 98 + a.length * 22 + 20;
+      sub(d, s, 40, uy, 590, "계획 외 작업", "(WBS 에 없는 요청 작업)");
+      const u: PptxGenJS.TableRow[] = [[th("작업"), th("요청 · 사유"), th("공수")]];
+      for (const r of unplanned.slice(0, 6)) u.push([tdL(t(r.title)), tdL(t(r.reason)), td(t(r.effort, (v) => `${v}일`))]);
+      if (unplanned.length) u.push([td("합계", { colspan: 2, bold: true, fill: { color: C.tot } }), td(t(unplannedTotal, (v) => `${v}일`), { bold: true, fill: { color: C.tot } })]);
+      else u.push([tdL("없음", { colspan: 3 })]);
+      s.addTable(u, { ...TABLE_OPTS, x: i(40), y: i(uy + 32), w: i(590), colW: [260, 270, 60].map(i), rowH: i(22) });
+    }
+    sub(d, s, 660, 66, 580, "금주 계획", [rd && `(${rd.planRange})`, nextPlanSource === "wbs" && "(주간 업무보고에 계획이 없어 WBS 일정으로 채움)"].filter(Boolean).join(" ") || undefined);
+    const b: PptxGenJS.TableRow[] = [[th("WBS"), th("계획 내용"), th("종료 예정")]];
+    for (const r of nextPlan.slice(p * PER, (p + 1) * PER)) b.push([td(t(r.code)), tdL(t(r.title)), td(t(r.due, fmtMd))]);
+    if (!nextPlan.length) b.push([tdL("금주 계획이 없습니다.", { colspan: 3 })]);
+    s.addTable(b, { ...TABLE_OPTS, x: i(660), y: i(98), w: i(580), colW: [60, 440, 80].map(i), rowH: i(22) });
+  }
+}
+
+export function slide4(d: Deck) {
   const f: Flow = { d, s: newSlide(d, RECORDS_TITLE), y: TOP };
   issueBlocks(f);
   const { discussions, planChanges } = d.model.slide4;
@@ -121,33 +152,4 @@ export function slide3(d: Deck) {
   flowTable(f, "계획 변경", d.model.meta.baselineVersion ? `(계획 기준 v${d.model.meta.baselineVersion})` : "(계획 기준 미확정)",
     [th("No."), th("협의일"), th("변경 내용 (전 → 후)"), th("사유"), th("근거 회의")],
     changeRows, [tdL("이번 보고까지 계획 변경이 없습니다.", { colspan: 5 })], CHANGE_COLS);
-}
-
-export function slide4(d: Deck) {
-  const { thisWeek, unplanned, unplannedTotal, nextPlan, nextPlanSource } = d.model.slide5;
-  const range = d.model.meta.weekRange.value ? d.model.meta.weekRange.value.split(" ~ ").map(fmtMd).join(" ~ ") : "";
-  const PER = 12;
-  const n = Math.max(1, Math.ceil(Math.max(thisWeek.length, nextPlan.length) / PER));
-  for (let p = 0; p < n; p++) {
-    const s = newSlide(d, "금주 진행 · 차주 계획");
-    sub(d, s, 40, 66, 590, "금주 진행", range && `(${range})`);
-    const a: PptxGenJS.TableRow[] = [[th("WBS"), th("진행 내용"), th("진척"), th("담당")]];
-    for (const r of thisWeek.slice(p * PER, (p + 1) * PER)) a.push([td(t(r.code)), tdL(t(r.title)), td(t(r.progress, fmtPct)), td(t(r.owner))]);
-    if (!thisWeek.length) a.push([tdL("제출된 주간보고가 없습니다.", { colspan: 4 })]);
-    s.addTable(a, { ...TABLE_OPTS, x: i(40), y: i(98), w: i(590), colW: [60, 390, 60, 80].map(i), rowH: i(22) });
-    if (p === n - 1) {
-      const uy = 98 + a.length * 22 + 20;
-      sub(d, s, 40, uy, 590, "계획 외 작업", "(WBS 에 없는 요청 작업)");
-      const u: PptxGenJS.TableRow[] = [[th("작업"), th("요청 · 사유"), th("공수")]];
-      for (const r of unplanned.slice(0, 6)) u.push([tdL(t(r.title)), tdL(t(r.reason)), td(t(r.effort, (v) => `${v}일`))]);
-      if (unplanned.length) u.push([td("합계", { colspan: 2, bold: true, fill: { color: C.tot } }), td(t(unplannedTotal, (v) => `${v}일`), { bold: true, fill: { color: C.tot } })]);
-      else u.push([tdL("없음", { colspan: 3 })]);
-      s.addTable(u, { ...TABLE_OPTS, x: i(40), y: i(uy + 32), w: i(590), colW: [260, 270, 60].map(i), rowH: i(22) });
-    }
-    sub(d, s, 660, 66, 580, "차주 계획", nextPlanSource === "wbs" ? "(주간보고 차주 계획이 없어 WBS 일정으로 채움)" : undefined);
-    const b: PptxGenJS.TableRow[] = [[th("WBS"), th("계획 내용"), th("종료 예정")]];
-    for (const r of nextPlan.slice(p * PER, (p + 1) * PER)) b.push([td(t(r.code)), tdL(t(r.title)), td(t(r.due, fmtMd))]);
-    if (!nextPlan.length) b.push([tdL("차주 계획이 없습니다.", { colspan: 3 })]);
-    s.addTable(b, { ...TABLE_OPTS, x: i(660), y: i(98), w: i(580), colW: [60, 440, 80].map(i), rowH: i(22) });
-  }
 }

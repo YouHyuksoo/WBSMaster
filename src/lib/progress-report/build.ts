@@ -1,7 +1,7 @@
 /**
  * @file src/lib/progress-report/build.ts
  * @description
- * ReportInput → ReportModel (보고서 1 · 2장과 공통 부분). 이슈 · 협의 · 금주 진행(3 · 4장)은 build-records.ts.
+ * ReportInput → ReportModel (보고서 1 · 2장과 공통 부분). 전주 실적 · 금주 계획 · 이슈 · 협의(3 · 4장)는 build-records.ts.
  *
  * 초보자 가이드:
  * 1. 계획은 계획 기준(없으면 현재 WBS), 실적은 현재 WBS 진척

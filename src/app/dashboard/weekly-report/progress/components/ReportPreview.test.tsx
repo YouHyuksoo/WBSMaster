@@ -4,7 +4,7 @@
  * 고객 진행보고 미리보기 렌더 검사 (7주차 예시 입력으로 만든 모델).
  *
  * 초보자 가이드:
- * 1. 슬라이드 4장 · 제목 · 보고 주차 강조 (3장 = 이슈 · 협의사항 · 계획 변경 한 장)
+ * 1. 슬라이드 4장 · 제목 · 보고 주차 강조 (3장 = 전주 실적 · 금주 계획, 4장 = 이슈 · 협의사항 · 계획 변경 한 장)
  * 2. 출처 보기에서 빈 칸("-")을 누르면 그 값을 넣는 화면으로 이동
  * 3. 단기 프로젝트 단계 띠는 날짜 있는 단계가 있을 때만 줄이 생긴다
  */
@@ -29,16 +29,19 @@ describe("ReportPreview", () => {
     expect(cur?.textContent).toBe("7");
     expect(container.querySelector("th.cur")?.textContent).toContain("7주차");
   });
-  it("3장 한 장에 이슈 · 협의사항 · 계획 변경이 위아래로 들어가고, 4장이 금주 진행 · 차주 계획이다", () => {
+  it("3장이 전주 실적 · 금주 계획이고, 맨 뒤 4장 한 장에 이슈 · 협의사항 · 계획 변경이 위아래로 들어간다", () => {
     render(<ReportPreview model={buildReport(inputWeek7())} showSources={false} />);
     const slides = screen.getAllByTestId("report-slide");
     const subs = (el: HTMLElement) => Array.from(el.querySelectorAll(".sub")).map((s) => s.textContent ?? "");
-    expect(slides[2].querySelector(".tt")?.textContent).toBe("MES 고도화 이슈 · 협의사항 · 계획 변경 / 예시 고객");
+    expect(slides[2].querySelector(".tt")?.textContent).toBe("MES 고도화 전주 실적 · 금주 계획 / 예시 고객");
+    // 7주차(12/7 ~ 12/13) 보고서는 12/14 월요일에 보고한다: 실적은 일요일까지, 계획은 보고일이 든 주
+    expect(slides[2].querySelector(".wkno")?.textContent).toContain("7주차 · 12/14(월) 보고");
+    expect(subs(slides[2]).filter((s) => /전주 실적|금주 계획/.test(s))).toEqual([expect.stringContaining("전주 실적(12/7 ~ 12/13)"), expect.stringContaining("금주 계획(12/14 ~ 12/20)")]);
     expect(slides[2].querySelector(".pg")?.textContent).toBe("3");
-    const order = subs(slides[2]).map((s) => ["이슈 및 해결 방안", "협의사항", "계획 변경"].find((k) => s.includes(k)));
-    expect(order).toEqual(["이슈 및 해결 방안", "협의사항", "계획 변경"]);
-    expect(slides[3].querySelector(".tt")?.textContent).toBe("MES 고도화 금주 진행 · 차주 계획 / 예시 고객");
+    expect(slides[3].querySelector(".tt")?.textContent).toBe("MES 고도화 이슈 · 협의사항 · 계획 변경 / 예시 고객");
     expect(slides[3].querySelector(".pg")?.textContent).toBe("4");
+    const order = subs(slides[3]).map((s) => ["이슈 및 해결 방안", "협의사항", "계획 변경"].find((k) => s.includes(k)));
+    expect(order).toEqual(["이슈 및 해결 방안", "협의사항", "계획 변경"]);
   });
   it("단기 프로젝트 단계 띠: 날짜 있는 단계만 그리고, 없으면 줄이 없다", () => {
     const { container, unmount } = render(<ReportPreview model={buildReport(inputWeek7())} showSources={false} />);

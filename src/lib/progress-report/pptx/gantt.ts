@@ -91,6 +91,6 @@ export function drawGantt(d: Deck, s: PptxGenJS.Slide, top: number): number {
   }
   const tx = AX + g.px(meta.asOf);
   s.addShape(d.pptx.ShapeType.line, { x: i(tx), y: i(top + 34), w: 0, h: i(y - top - 34), line: { color: C.red, width: 1.5 } });
-  txt(`오늘 ${fmtMd(meta.asOf)}`, tx - 30, y + 2, 60, 12, { fontSize: pt(10), color: C.red, align: "center" });
+  txt(`기준 ${fmtMd(meta.asOf)}`, tx - 30, y + 2, 60, 12, { fontSize: pt(10), color: C.red, align: "center" });
   return y + 16;
 }

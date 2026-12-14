@@ -7,8 +7,10 @@
  * 1. 퍼센트는 정수 반올림 + "%"
  * 2. 날짜는 M/D (KST 날짜 문자열 기준)
  * 3. 판정 이름: OK 정상 · RISK 주의 · LATE 지연
+ * 4. reportDates: 보고서 주차는 실적이 쌓인 주(월~일)다. 보고일은 그다음 월요일, 금주 계획은 보고일이 든 주(월~일)다
  */
 
+import { addDays } from "./dates";
 import type { Day, Verdict } from "./types";
 
 export const VERDICT_LABEL: Record<Verdict, string> = { OK: "정상", RISK: "주의", LATE: "지연" };
@@ -35,4 +37,21 @@ export function logoUrl(path: string): string {
 
 export function fmtRange(a: Day | null, b: Day | null): string {
   return a && b ? `${fmtMd(a)}~${fmtMd(b)}` : "-";
+}
+
+const DOW = ["일", "월", "화", "수", "목", "금", "토"];
+function dow(d: Day): string {
+  const [y, m, day] = d.split("-").map(Number);
+  return DOW[new Date(Date.UTC(y, m - 1, day)).getUTCDay()];
+}
+
+/**
+ * 보고 주 범위("YYYY-MM-DD ~ YYYY-MM-DD", 월~일) → 보고일 · 전주 실적 기간 · 금주 계획 기간.
+ * 예: 7주차(12/7 ~ 12/13) → 보고일 12/14(월), 전주 실적 12/7 ~ 12/13, 금주 계획 12/14 ~ 12/20
+ */
+export function reportDates(weekRange: string | null | undefined): { reportDay: string; resultRange: string; planRange: string } | null {
+  const [s, e] = (weekRange ?? "").split(" ~ ");
+  if (!s || !e) return null;
+  const day = addDays(e, 1);
+  return { reportDay: `${fmtMd(day)}(${dow(day)})`, resultRange: `${fmtMd(s)} ~ ${fmtMd(e)}`, planRange: `${fmtMd(day)} ~ ${fmtMd(addDays(e, 7))}` };
 }

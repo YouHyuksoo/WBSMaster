@@ -53,9 +53,10 @@ describe("report API", () => {
     expect(j.checks).toEqual([]);
     expect(j.confirmed.by).toBe("PM");
   });
-  it("PM: 초안 + 채울 것", async () => {
+  it("PM: 초안 + 채울 것 (주차를 안 주면 이번 주 월요일 보고분 = 지난 주차)", async () => {
     const j = await (await GET(req("/api/progress-report/report?projectId=p1"))).json();
-    expect(j.week).toBe(7);
+    expect(j.week).toBe(6);
+    expect(j.currentWeek).toBe(7);
     expect(j.model.slide1.gantt).toHaveLength(7);
     expect(Array.isArray(j.checks)).toBe(true);
   });
