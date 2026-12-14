@@ -11,6 +11,7 @@
  */
 
 import { prisma } from "@/lib/prisma";
+import type { Prisma } from "@prisma/client";
 import { addDays, dayDiff, toDay, toDayOrNull } from "./dates";
 import { firstMonday } from "./util";
 import type { Phase } from "./defaults";
@@ -26,8 +27,8 @@ export function projectWeekOf(projectStart: string, day: string): number {
   return Math.floor(dayDiff(firstMonday(projectStart), day) / 7) + 1;
 }
 
-export async function collectReportInput(projectId: string, week: number, asOfIn?: string): Promise<ReportInput> {
-  const project = await prisma.project.findUnique({ where: { id: projectId }, select: { startDate: true, endDate: true } });
+export async function collectReportInput(projectId: string, week: number, asOfIn?: string, db: Prisma.TransactionClient = prisma): Promise<ReportInput> {
+  const project = await db.project.findUnique({ where: { id: projectId }, select: { startDate: true, endDate: true } });
   const projectStart = toDayOrNull(project?.startDate);
   const weekStart = projectStart ? addDays(firstMonday(projectStart), (week - 1) * 7) : toDay(new Date());
   const weekEnd = addDays(weekStart, 6);
@@ -35,23 +36,23 @@ export async function collectReportInput(projectId: string, week: number, asOfIn
   const asOf = asOfIn ?? (today >= weekStart && today <= weekEnd ? today : weekEnd);
 
   const [setting, baseline, wbs, sprints, areas, wbsAreas, issues, discussions, baselines, snaps, manuals, reports, members] = await Promise.all([
-    prisma.progressReportSetting.findUnique({ where: { projectId } }),
-    prisma.progressBaseline.findFirst({ where: { projectId }, orderBy: { version: "desc" } }),
-    prisma.wbsItem.findMany({ where: { projectId }, select: { id: true, code: true, name: true, level: true, parentId: true, startDate: true, endDate: true, weight: true, progress: true } }),
-    prisma.progressSprint.findMany({ where: { projectId }, orderBy: { order: "asc" } }),
-    prisma.progressArea.findMany({ where: { projectId } }),
-    prisma.progressWbsArea.findMany({ where: { projectId }, select: { wbsId: true, areaId: true } }),
-    prisma.issue.findMany({ where: { projectId }, include: { assignee: { select: { name: true } } } }),
-    prisma.discussionItem.findMany({ where: { projectId } }),
-    prisma.progressBaseline.findMany({ where: { projectId, version: { gt: 1 } }, orderBy: { version: "asc" }, select: { version: true, reason: true, decidedAt: true, meetingMinuteId: true, diff: true } }),
-    prisma.progressReportSnapshot.findMany({ where: { projectId, weekNumber: { lt: week } }, select: { weekNumber: true, model: true } }),
-    prisma.progressManualActual.findMany({ where: { projectId } }),
-    prisma.weeklyReport.findMany({ where: { projectId, weekNumber: week, status: "SUBMITTED" }, include: { items: true, user: { select: { name: true } } } }),
-    prisma.teamMember.findMany({ where: { projectId }, include: { user: { select: { id: true, name: true, email: true, affiliation: true } } } }),
+    db.progressReportSetting.findUnique({ where: { projectId } }),
+    db.progressBaseline.findFirst({ where: { projectId }, orderBy: { version: "desc" } }),
+    db.wbsItem.findMany({ where: { projectId }, select: { id: true, code: true, name: true, level: true, parentId: true, startDate: true, endDate: true, weight: true, progress: true } }),
+    db.progressSprint.findMany({ where: { projectId }, orderBy: { order: "asc" } }),
+    db.progressArea.findMany({ where: { projectId } }),
+    db.progressWbsArea.findMany({ where: { projectId }, select: { wbsId: true, areaId: true } }),
+    db.issue.findMany({ where: { projectId }, include: { assignee: { select: { name: true } } } }),
+    db.discussionItem.findMany({ where: { projectId } }),
+    db.progressBaseline.findMany({ where: { projectId, version: { gt: 1 } }, orderBy: { version: "asc" }, select: { version: true, reason: true, decidedAt: true, meetingMinuteId: true, diff: true } }),
+    db.progressReportSnapshot.findMany({ where: { projectId, weekNumber: { lt: week } }, select: { weekNumber: true, model: true } }),
+    db.progressManualActual.findMany({ where: { projectId } }),
+    db.weeklyReport.findMany({ where: { projectId, weekNumber: week, status: "SUBMITTED" }, include: { items: true, user: { select: { name: true } } } }),
+    db.teamMember.findMany({ where: { projectId }, include: { user: { select: { id: true, name: true, email: true, affiliation: true } } } }),
   ]);
 
   const minuteIds = [...new Set([...discussions.map((d) => d.meetingMinuteId), ...baselines.map((b) => b.meetingMinuteId)].filter(Boolean) as string[])];
-  const minutes = minuteIds.length ? await prisma.meetingMinute.findMany({ where: { id: { in: minuteIds } }, select: { id: true, code: true } }) : [];
+  const minutes = minuteIds.length ? await db.meetingMinute.findMany({ where: { id: { in: minuteIds } }, select: { id: true, code: true } }) : [];
   const minuteCode = (id: string | null) => (id ? minutes.find((m) => m.id === id)?.code ?? null : null);
 
   const actualFromSnap = (model: unknown): number | null => {

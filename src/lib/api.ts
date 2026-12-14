@@ -1348,6 +1348,7 @@ export type {
 import type { StageCategory } from "@/lib/stage-categories";
 import type { ProgressRole, ReportResponse, ProgressSettings, ProgressSettingsUpdate, AreaNode, AreaInput, ManualActuals, BaselineStatus, InputStatus } from "@/lib/progress-report/api-types";
 import type { Solution } from "@/lib/progress-report/input";
+import type { RegenerationPreview, RegenerationRequest } from "@/lib/progress-report/api-types";
 export type { StageCategory };
 
 /** 프로젝트별 단계 정의 타입 (DB의 StageDef 모델) */
@@ -1783,6 +1784,7 @@ export const api = {
   /** 주간보고 API */
   /** 고객 진행보고 (주간 업무보고 > 고객 진행보고 · 진행보고 설정) */
   progressReport: {
+    regenerate: (projectId: string, data: RegenerationRequest) => post<RegenerationPreview>(`/api/progress-report/report/regenerate?projectId=${encodeURIComponent(projectId)}`, data),
     report: (projectId: string, week?: number) => get<ReportResponse>("/api/progress-report/report", { projectId, week: week ? String(week) : undefined }),
     confirm: (projectId: string, week: number) => post<{ ok: true; week: number }>(`/api/progress-report/report/confirm?projectId=${projectId}`, { week }),
     unconfirm: (projectId: string, week: number) => del<{ ok: true }>(`/api/progress-report/report/confirm?projectId=${projectId}&week=${week}`),

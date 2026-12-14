@@ -13,6 +13,20 @@ import type { PlanDiff } from "./baseline";
 import type { Phase } from "./defaults";
 
 export type ProgressRole = "PM" | "MEMBER" | "CUSTOMER";
+export type RegenerationMode = "schedule" | "actuals";
+export interface RegenerationRequest {
+  week: number;
+  confirmedAt: string;
+  mode: RegenerationMode;
+  revision?: string;
+  reason?: string;
+}
+export interface RegenerationPreview {
+  revision: string;
+  dates: string[];
+  actuals: string[];
+  newVersion: number | null;
+}
 export interface SprintStage { name: string; start: string | null; end: string | null }
 export interface SprintSetting { wbsId: string; deadline: string | null; stages: SprintStage[] }
 export interface ProgressSettings {

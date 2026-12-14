@@ -10,7 +10,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import type { AreaInput, ProgressSettingsUpdate } from "@/lib/progress-report/api-types";
+import type { AreaInput, ProgressSettingsUpdate, RegenerationRequest } from "@/lib/progress-report/api-types";
 
 export const progressKeys = {
   all: ["progressReport"] as const,
@@ -53,6 +53,14 @@ function useProgressMutation<V, R>(fn: (v: V) => Promise<R>) {
 }
 
 export const useConfirmReport = (projectId: string) => useProgressMutation((week: number) => api.progressReport.confirm(projectId, week));
+export const useRegenerateReport = (projectId: string) => useProgressMutation((request: RegenerationRequest) => api.progressReport.regenerate(projectId, request));
+export function useRegenerationPreview(projectId: string, request: RegenerationRequest) {
+  return useQuery({
+    queryKey: ["progressRegenerationPreview", projectId, request],
+    queryFn: () => api.progressReport.regenerate(projectId, request),
+    retry: false, refetchOnWindowFocus: false, gcTime: 0,
+  });
+}
 export const useUnconfirmReport = (projectId: string) => useProgressMutation((week: number) => api.progressReport.unconfirm(projectId, week));
 export const useSaveProgressSettings = (projectId: string) => useProgressMutation((data: ProgressSettingsUpdate) => api.progressReport.saveSettings(projectId, data));
 export const useSeedAreas = (projectId: string) => useProgressMutation(() => api.progressReport.seedAreas(projectId));

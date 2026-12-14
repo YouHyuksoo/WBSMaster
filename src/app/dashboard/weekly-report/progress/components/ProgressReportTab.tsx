@@ -20,6 +20,7 @@ import type { ProgressRole } from "@/lib/progress-report/api-types";
 import { reportDates } from "@/lib/progress-report/format";
 import { CheckList } from "./CheckList";
 import { ReportPreview } from "./ReportPreview";
+import { RegenerateReport } from "./RegenerateReport";
 
 export function ProgressReportTab({ projectId, role }: { projectId: string; role: ProgressRole }) {
   const toast = useToast();
@@ -63,13 +64,18 @@ export function ProgressReportTab({ projectId, role }: { projectId: string; role
             <input type="checkbox" checked={showSources} onChange={(e) => setShowSources(e.target.checked)} />출처 보기
           </label>
         )}
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
           {data?.model && shown !== undefined && (
             <a href={`/api/progress-report/report/pptx?projectId=${projectId}&week=${shown}`} className="inline-flex items-center gap-1 rounded-lg border border-border dark:border-border-dark px-3 py-1.5 text-sm text-text dark:text-white hover:bg-surface dark:hover:bg-background-dark">
               <Icon name="download" size="xs" />PPTX 받기
             </a>
           )}
-          {role === "PM" && data?.confirmed && confirmable && <Button variant="outline" size="sm" onClick={onUnconfirm} disabled={unconfirm.isPending}>확정 취소</Button>}
+          {confirmable && data?.confirmed && data.week === shown && (
+            <>
+              <RegenerateReport key={`${projectId}-${shown}`} projectId={projectId} week={data.week} confirmedAt={data.confirmed.at} disabled={unconfirm.isPending} />
+              <Button variant="outline" size="sm" onClick={onUnconfirm} disabled={unconfirm.isPending}>확정 취소</Button>
+            </>
+          )}
           {role === "PM" && !data?.confirmed && data?.model && (
             <Button variant="primary" size="sm" onClick={onConfirm} disabled={!confirmable || blocks > 0 || confirm.isPending} title={!confirmable ? "이번 주와 지난주만 확정할 수 있습니다" : blocks ? "확정 막음을 먼저 채워 주세요" : undefined}>
               {confirm.isPending ? "확정 중..." : "확정"}
