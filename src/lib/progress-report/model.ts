@@ -6,6 +6,7 @@
  * 초보자 가이드:
  * 1. 표시 값은 모두 Cell(값 + 출처 키)
  * 2. 구조용 값(key · areaId · isTotal 등)만 Cell 이 아니다 — build.test 의 RAW_KEYS 에 있다
+ * 3. slide3(이슈) · slide4(협의 · 계획 변경)는 보고서 3장 한 장에, slide5 는 4장에 그린다 (칸 이름은 확정본에 저장돼 있어 그대로 둔다)
  */
 
 import type { Phase } from "./defaults";

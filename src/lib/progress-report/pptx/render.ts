@@ -1,11 +1,11 @@
 /**
  * @file src/lib/progress-report/pptx/render.ts
  * @description
- * 보고서 모델 → PPTX 파일 바이트. 미리보기와 같은 모델 · 같은 배치 (설계 5장).
+ * 보고서 모델 → PPTX 파일 바이트. 미리보기와 같은 모델 · 같은 배치 (설계 5장 규칙, 슬라이드는 4장).
  *
  * 초보자 가이드:
  * 1. renderPptx(model, logo) — logo 는 로고 이미지 바이트와 MIME (없으면 null)
- * 2. 슬라이드 순서: 진행 현황 → 진도 상세 → 이슈 → 협의 · 계획 변경 → 금주 · 차주 (넘치면 같은 제목으로 이어짐)
+ * 2. 슬라이드 순서: 진행 현황 → 진도 상세 → 이슈 · 협의 · 계획 변경(한 장) → 금주 · 차주 (넘치면 같은 제목으로 이어짐)
  * 3. 파일 이름은 reportFileName (보고서 제목 + 주차)
  */
 
@@ -13,7 +13,7 @@ import PptxGenJS from "pptxgenjs";
 import type { ReportModel } from "../model";
 import type { Deck } from "./frame";
 import { slide1, slide2 } from "./slides-1-2";
-import { slide3, slide4, slide5 } from "./slides-3-5";
+import { slide3, slide4 } from "./slides-3-4";
 import { FONT } from "./style";
 
 export interface LogoImage { bytes: Uint8Array; mime: string }
@@ -31,7 +31,6 @@ export async function renderPptx(model: ReportModel, logo: LogoImage | null): Pr
   slide2(d);
   slide3(d);
   slide4(d);
-  slide5(d);
   return (await pptx.write({ outputType: "nodebuffer" })) as Buffer;
 }
 

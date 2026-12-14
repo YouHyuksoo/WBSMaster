@@ -1,12 +1,14 @@
 /**
- * @file src/app/dashboard/weekly-report/progress/components/Slides345.tsx
+ * @file src/app/dashboard/weekly-report/progress/components/Slides34.tsx
  * @description
- * 3~5장: 이슈사항(해결책 · 권장안), 협의사항 · 계획 변경, 금주 진행 · 차주 계획.
+ * 3 · 4장: 이슈 · 협의사항 · 계획 변경(한 장), 금주 진행 · 차주 계획.
  *
  * 초보자 가이드:
- * 1. 이슈 · 협의는 고객사 결정이 필요하거나 진행보고에 올리기로 한 것만 나온다 (build-records 의 isReported*)
- * 2. 계획 변경은 계획 기준 변경 기록(사유 · 근거 회의)에서 온다
- * 3. 차주 계획이 주간보고에 없으면 다음 주 WBS 작업으로 채우고 그 사실을 적는다
+ * 1. 3장은 위에서부터 이슈(해결책 · 권장안) → 협의사항 → 계획 변경 순서다 (2026-12-14 이슈사항 장과 협의사항 · 계획 변경 장을 한 장으로 합쳤다)
+ * 2. 이슈 · 협의는 고객사 결정이 필요하거나 진행보고에 올리기로 한 것만 나온다 (build-records 의 isReported*)
+ * 3. 계획 변경은 계획 기준 변경 기록(사유 · 근거 회의)에서 온다
+ * 4. 차주 계획이 주간보고에 없으면 다음 주 WBS 작업으로 채우고 그 사실을 적는다
+ * 5. 모델 칸 이름은 그대로다: slide3(이슈) · slide4(협의 · 계획 변경) → 3장, slide5 → 4장 (확정본에 저장된 모양이라 바꾸지 않는다)
  */
 
 "use client";
@@ -18,8 +20,9 @@ const rangeOf = (r: string | null) => (r ? r.split(" ~ ").map(fmtMd).join(" ~ ")
 
 export function Slide3({ model }: { model: ReportModel }) {
   const { issues, summary } = model.slide3;
+  const { discussions, planChanges } = model.slide4;
   return (
-    <Slide model={model} title="이슈사항" page={3}>
+    <Slide model={model} title="이슈 · 협의사항 · 계획 변경" page={3}>
       <Sub note={<V c={summary} />}>이슈 및 해결 방안 (★ 권장안)</Sub>
       {issues.length === 0 && <div className="empty">진행보고에 올릴 이슈가 없습니다.</div>}
       {issues.map((it) => (
@@ -51,61 +54,55 @@ export function Slide3({ model }: { model: ReportModel }) {
           <div className="note2"><b><V c={it.decision} /></b></div>
         </div>
       ))}
-    </Slide>
-  );
-}
-
-export function Slide4({ model }: { model: ReportModel }) {
-  const { discussions, planChanges } = model.slide4;
-  return (
-    <Slide model={model} title="협의사항 · 계획 변경" page={4}>
-      <Sub>협의사항</Sub>
-      <table className="bt">
-        <thead><tr><th>No.</th><th>영역</th><th>협의 주제</th><th>정해야 하는 이유</th><th>참여</th><th>선택지 · 쟁점</th><th>기한</th><th>상태</th><th>결과 · 근거 회의</th></tr></thead>
-        <tbody>
-          {discussions.length === 0 && <tr><td colSpan={9} className="l">진행보고에 올릴 협의가 없습니다.</td></tr>}
-          {discussions.map((d) => (
-            <tr key={d.key}>
-              <td><V c={d.code} /></td>
-              <td><V c={d.area} /></td>
-              <td className="l"><b><V c={d.title} /></b></td>
-              <td className="l"><V c={d.reason} /></td>
-              <td><V c={d.participants} /></td>
-              <td className="l" style={{ whiteSpace: "pre-line" }}><V c={d.options} /></td>
-              <td><V c={d.dueDate} f={fmtMd} /></td>
-              <td><V c={d.status} /></td>
-              <td className="l"><V c={d.decision} />{d.meeting.value && <><br /><small><V c={d.meeting} /></small></>}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
       <div style={{ marginTop: 20 }}>
-        <Sub note={model.meta.baselineVersion ? `(계획 기준 v${model.meta.baselineVersion})` : "(계획 기준 미확정)"}>계획 변경</Sub>
+        <Sub>협의사항</Sub>
         <table className="bt">
-          <thead><tr><th style={{ width: 40 }}>No.</th><th style={{ width: 80 }}>협의일</th><th>변경 내용 (전 → 후)</th><th>사유</th><th style={{ width: 140 }}>근거 회의</th></tr></thead>
+          <thead><tr><th>No.</th><th>영역</th><th>협의 주제</th><th>정해야 하는 이유</th><th>참여</th><th>선택지 · 쟁점</th><th>기한</th><th>상태</th><th>결과 · 근거 회의</th></tr></thead>
           <tbody>
-            {planChanges.length === 0 && <tr><td colSpan={5} className="l">이번 보고까지 계획 변경이 없습니다.</td></tr>}
-            {planChanges.map((p, i) => (
-              <tr key={p.key}>
-                <td>{i + 1}</td>
-                <td><V c={p.date} f={fmtMd} /></td>
-                <td className="l" style={{ whiteSpace: "pre-line" }}><V c={p.content} /></td>
-                <td className="l"><V c={p.reason} /></td>
-                <td><V c={p.meeting} /></td>
+            {discussions.length === 0 && <tr><td colSpan={9} className="l">진행보고에 올릴 협의가 없습니다.</td></tr>}
+            {discussions.map((d) => (
+              <tr key={d.key}>
+                <td><V c={d.code} /></td>
+                <td><V c={d.area} /></td>
+                <td className="l"><b><V c={d.title} /></b></td>
+                <td className="l"><V c={d.reason} /></td>
+                <td><V c={d.participants} /></td>
+                <td className="l" style={{ whiteSpace: "pre-line" }}><V c={d.options} /></td>
+                <td><V c={d.dueDate} f={fmtMd} /></td>
+                <td><V c={d.status} /></td>
+                <td className="l"><V c={d.decision} />{d.meeting.value && <><br /><small><V c={d.meeting} /></small></>}</td>
               </tr>
             ))}
           </tbody>
         </table>
+        <div style={{ marginTop: 20 }}>
+          <Sub note={model.meta.baselineVersion ? `(계획 기준 v${model.meta.baselineVersion})` : "(계획 기준 미확정)"}>계획 변경</Sub>
+          <table className="bt">
+            <thead><tr><th style={{ width: 40 }}>No.</th><th style={{ width: 80 }}>협의일</th><th>변경 내용 (전 → 후)</th><th>사유</th><th style={{ width: 140 }}>근거 회의</th></tr></thead>
+            <tbody>
+              {planChanges.length === 0 && <tr><td colSpan={5} className="l">이번 보고까지 계획 변경이 없습니다.</td></tr>}
+              {planChanges.map((p, i) => (
+                <tr key={p.key}>
+                  <td>{i + 1}</td>
+                  <td><V c={p.date} f={fmtMd} /></td>
+                  <td className="l" style={{ whiteSpace: "pre-line" }}><V c={p.content} /></td>
+                  <td className="l"><V c={p.reason} /></td>
+                  <td><V c={p.meeting} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </Slide>
   );
 }
 
-export function Slide5({ model }: { model: ReportModel }) {
+export function Slide4({ model }: { model: ReportModel }) {
   const { thisWeek, unplanned, unplannedTotal, nextPlan, nextPlanSource } = model.slide5;
   const range = rangeOf(model.meta.weekRange.value);
   return (
-    <Slide model={model} title="금주 진행 · 차주 계획" page={5}>
+    <Slide model={model} title="금주 진행 · 차주 계획" page={4}>
       <div className="row2" style={{ marginTop: 0 }}>
         <div>
           <Sub note={range && `(${range})`}>금주 진행</Sub>

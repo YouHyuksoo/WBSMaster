@@ -50,7 +50,7 @@ export function diffBaseline(base: BaselineItem[], current: BaselineItem[]): Pla
   return out;
 }
 
-/** 변경 한 줄 요약 (보고서 4장 "계획 변경" 내용 칸) */
+/** 변경 한 줄 요약 (보고서 3장 "계획 변경" 내용 칸) */
 export function describeDiff(d: PlanDiff): string {
   switch (d.kind) {
     case "ADDED": return `${d.code} ${d.name} 추가`;

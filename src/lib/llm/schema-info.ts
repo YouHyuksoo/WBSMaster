@@ -534,7 +534,7 @@ export const DATABASE_SCHEMA = {
       convertedToCode: { type: "string?", description: "변환된 항목 코드" },
       referenceNote: { type: "string?", description: "참고사항" },
       areaId: { type: "uuid?", description: "문제 영역 ID (FK -> progress_areas.id)" },
-      reason: { type: "string?", description: "정해야 하는 이유 (고객 진행보고 4장)" },
+      reason: { type: "string?", description: "정해야 하는 이유 (고객 진행보고 3장)" },
       participants: { type: "string?", description: "협의 참여자" },
       meetingMinuteId: { type: "uuid?", description: "근거 회의록 ID (FK -> meeting_minutes.id)" },
       relatedWbsIds: { type: "string[]", description: "관련 WBS 작업 ID 목록" },

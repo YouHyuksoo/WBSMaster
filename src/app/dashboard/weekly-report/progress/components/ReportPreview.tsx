@@ -1,7 +1,7 @@
 /**
  * @file src/app/dashboard/weekly-report/progress/components/ReportPreview.tsx
  * @description
- * 고객 진행보고 미리보기 — 16:9 슬라이드 5장을 PPTX 와 같은 배치로 보여 준다.
+ * 고객 진행보고 미리보기 — 16:9 슬라이드 4장을 PPTX 와 같은 배치로 보여 준다.
  *
  * 초보자 가이드:
  * 1. 화면 폭이 1280px 보다 좁으면 zoom 으로 줄인다
@@ -18,7 +18,7 @@ import { SLIDE_CSS } from "./slide-css";
 import { SlideCtx } from "./slide-kit";
 import { Slide1 } from "./Slide1";
 import { Slide2 } from "./Slide2";
-import { Slide3, Slide4, Slide5 } from "./Slides345";
+import { Slide3, Slide4 } from "./Slides34";
 
 export function ReportPreview({ model, showSources }: { model: ReportModel; showSources: boolean }) {
   const router = useRouter();
@@ -40,7 +40,6 @@ export function ReportPreview({ model, showSources }: { model: ReportModel; show
           <Slide2 model={model} />
           <Slide3 model={model} />
           <Slide4 model={model} />
-          <Slide5 model={model} />
         </div>
       </SlideCtx.Provider>
     </div>
