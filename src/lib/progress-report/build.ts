@@ -4,7 +4,7 @@
  * ReportInput → ReportModel (보고서 1 · 2장과 공통 부분). 전주 실적 · 금주 계획 · 이슈 · 협의(3 · 4장)는 build-records.ts.
  *
  * 초보자 가이드:
- * 1. 계획은 계획 기준(없으면 현재 WBS), 실적은 현재 WBS 진척
+ * 1. 초안과 새 확정본은 현재 WBS로 계산한다. 예전 기준은 변경 이력에만 쓴다.
  * 2. 모든 표시 값에 출처 키를 붙인다 (출처 표: fields.ts)
  * 3. 값이 없으면 null — 미리보기는 회색 "-" 로, 채울 것 목록은 checks.ts 가 만든다
  */
@@ -12,7 +12,7 @@
 import { areaSummary, planPct, verdict, weeklyPlanSeries, weighted } from "./calc";
 import { addDays, dayDiff } from "./dates";
 import { c, isoWeek, leavesUnder, milestoneWbs } from "./util";
-import { snapshotFromWbs } from "./baseline";
+import { diffBaseline, snapshotFromWbs } from "./baseline";
 import { buildRecords } from "./build-records";
 import type { ReportInput } from "./input";
 import type { AreaRow, GanttRow, ReportModel, SprintTaskRow } from "./model";
@@ -22,6 +22,26 @@ const minDay = (ds: (Day | null)[]) => ds.filter(Boolean).sort()[0] ?? null;
 const maxDay = (ds: (Day | null)[]) => ds.filter(Boolean).sort().at(-1) ?? null;
 
 export function buildReport(input: ReportInput): ReportModel {
+  return buildDraft(input).model;
+}
+
+/** 미리보기와 파일 조회는 저장하지 않는다. 확정 시에만 같은 계획과 변경 내역을 함께 보관한다. */
+export function buildDraft(input: ReportInput) {
+  const items = snapshotFromWbs(input.wbs);
+  const previous = input.baseline;
+  const diff = previous ? diffBaseline(previous.items, items) : [];
+  const changed = !previous || diff.length > 0;
+  const version = (previous?.version ?? 0) + (changed ? 1 : 0);
+  const reason = diff.length ? "WBS 변경 자동 반영" : null;
+  const planChanges = diff.length
+    ? [...input.planChanges, { version, diff, reason, decidedAt: null, meetingMinuteCode: null }]
+    : input.planChanges;
+  const model = buildFromPlan({ ...input, baseline: { version, items }, planChanges });
+  return { model, next: changed ? { version, items, diff, reason } : null };
+}
+
+/** 확정본 재생성은 선택한 반영 범위에 맞춰 준비한 자료를 사용한다. */
+export function buildFromPlan(input: ReportInput): ReportModel {
   const { asOf } = input;
   const plan: BaselineItem[] = input.baseline?.items ?? snapshotFromWbs(input.wbs);
   const planById = new Map(plan.map((p) => [p.wbsId, p]));

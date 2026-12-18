@@ -29,6 +29,7 @@
  */
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { progressKeys } from "@/hooks/useProgressReport";
 import type { MoveTarget } from "@/lib/wbs/move-plan";
 import { api, WbsItem, WbsLevel, WbsStats, WbsScheduleStats } from "@/lib/api";
 
@@ -112,6 +113,7 @@ export function useCreateWbsItem() {
     onSuccess: (newItem) => {
       // 목록 캐시 무효화 (모든 형태)
       queryClient.invalidateQueries({ queryKey: wbsKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: progressKeys.all });
 
       // 부모 항목이 있으면 부모 상세 정보도 무효화
       if (newItem.parentId) {
@@ -150,6 +152,7 @@ export function useUpdateWbsItem() {
     onSuccess: (updatedItem) => {
       // 목록 캐시 무효화
       queryClient.invalidateQueries({ queryKey: wbsKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: progressKeys.all });
 
       // 수정된 항목 캐시 업데이트
       queryClient.setQueryData(wbsKeys.detail(updatedItem.id), updatedItem);
@@ -173,6 +176,7 @@ export function useDeleteWbsItem() {
     onSuccess: (result) => {
       // 목록 캐시 무효화
       queryClient.invalidateQueries({ queryKey: wbsKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: progressKeys.all });
 
       // 삭제된 항목 캐시 제거
       queryClient.removeQueries({ queryKey: wbsKeys.detail(result.deletedId) });
@@ -189,7 +193,10 @@ export function useMoveWbsItem() {
 
   return useMutation({
     mutationFn: ({ id, ...target }: { id: string } & MoveTarget) => api.wbs.move(id, target),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: wbsKeys.all }),
+    onSuccess: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: wbsKeys.all }),
+      queryClient.invalidateQueries({ queryKey: progressKeys.all }),
+    ]),
   });
 }
 

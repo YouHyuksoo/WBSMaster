@@ -10,7 +10,6 @@
  * 4. 목록은 listOf 로 앞 10개만 적는다 (회귀: 작업 코드 202개가 한 문장에 다 나왔다)
  */
 
-import { diffBaseline, snapshotFromWbs } from "./baseline";
 import { isReportedDiscussion, isReportedIssue } from "./build-records";
 import { fieldHref, type FieldKey } from "./fields";
 import type { ReportInput } from "./input";
@@ -59,8 +58,6 @@ export function runChecks(input: ReportInput): Check[] {
   if (gaps.length) add("WARN", "weeklyActual", `실적이 없는 지난 주차(${listOf(gaps.map(String))}주차)는 "-" 로 나갑니다.`);
   const ms = milestoneWbs(input);
   if (ms.length > MAX_MILESTONES) add("WARN", "milestone", `마일스톤이 ${ms.length}개입니다(하루짜리 말단 작업은 자동으로 들어감). 간트에서 글자가 겹치니 진행보고 설정 > 마일스톤에서 빼세요.`);
-  if (!input.baseline) add("WARN", "plan", "계획 기준이 확정되지 않아 현재 WBS 로 계산합니다(보고서에 \"기준 확정 전\" 표시).");
-  else if (diffBaseline(input.baseline.items, snapshotFromWbs(input.wbs)).length) add("WARN", "planChange", "기준에 반영하지 않은 WBS 변경이 있습니다.");
   if (input.week < 1 || (input.projectEnd && s > input.projectEnd)) add("WARN", "week", "프로젝트 기간 밖의 주차입니다.");
   return out;
 }

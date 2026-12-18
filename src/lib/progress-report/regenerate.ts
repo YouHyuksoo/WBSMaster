@@ -7,7 +7,7 @@
  */
 import type { RegenerationMode } from "./api-types";
 import { diffBaseline, snapshotFromWbs } from "./baseline";
-import { buildReport } from "./build";
+import { buildFromPlan } from "./build";
 import { runChecks } from "./checks";
 import { addDays, toDay } from "./dates";
 import type { ReportInput } from "./input";
@@ -48,10 +48,10 @@ export function regenerate(source: ReportInput, saved: ReportModel, mode: Regene
   const block = runChecks(input).find(check => check.level === "BLOCK");
   if (block) throw new RegenerationConflict(block.message);
   if (baseline && diffBaseline(items, current).some(d => d.kind !== "NAME")) {
-    throw new RegenerationConflict("작업 구성이나 가중치가 바뀌었습니다. 진행보고 설정에서 계획 기준을 먼저 확인해 주세요.");
+    throw new RegenerationConflict("작업 구성이나 가중치가 바뀌어 일정만 재계산할 수 없습니다. 새 보고서를 확정하면 변경된 WBS가 적용됩니다.");
   }
   // 확정한 이슈를 아래에서 복원하므로 이후 등록된 이슈로 영역 판정을 바꾸지 않는다.
-  const model = buildReport({ ...input, issues: [], discussions: [], weeklyItems: [] });
+  const model = buildFromPlan({ ...input, issues: [], discussions: [], weeklyItems: [] });
   if (keep) {
     const rows = [...model.slide1.gantt, ...model.slide2.sprintTasks];
     if (rows.length !== previous.size || rows.some(r => r.actual.value !== previous.get(r.key))) {

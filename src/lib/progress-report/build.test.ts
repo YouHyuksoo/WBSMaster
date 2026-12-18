@@ -8,6 +8,8 @@
  */
 
 import { describe, expect, it } from "vitest";
+import { snapshotFromWbs } from "./baseline";
+import { runChecks } from "./checks";
 import { buildReport } from "./build";
 import { REPORT_FIELDS } from "./fields";
 import { inputWeek7 } from "./__fixtures__/input-week7";
@@ -88,4 +90,24 @@ it("누계는 금요일 기준, 다음 주 작업에는 양쪽 주말만 걸치�
   expect(model.slide1.chart.weekEnds.slice(6, 9)).toEqual(["2026-12-11", "2026-12-18", "2026-12-25"]);
   expect(model.slide5.nextPlan.filter(row => row.key.startsWith("2026-")).map(row => row.key).sort())
     .toEqual(["2026-12-14", "2026-12-18"]);
+});
+
+it("계획 기준이 있어도 WBS 종료일을 바꾸면 즉시 계획률과 판정에 반영한다", () => {
+  const input = structuredClone(inputWeek7({ asOf: "2026-12-18", week: 8, weekStart: "2026-12-14", weekEnd: "2026-12-18" }));
+  const task = input.wbs.find(row => row.id === "w31")!;
+  Object.assign(task, { start: "2026-12-01", end: "2026-12-11", progress: 85 });
+  input.baseline = { version: 6, items: snapshotFromWbs(input.wbs) };
+  const before = buildReport(input);
+  task.end = "2026-12-19";
+  const after = buildReport(input);
+  const row = after.slide2.sprintTasks.find(r => r.key === task.id)!;
+  expect([row.end.value, row.plan.value, row.actual.value, row.verdict.value]).toEqual(["2026-12-19", 94.7, 85, "RISK"]);
+  expect(before.slide2.sprintTasks.find(r => r.key === task.id)?.verdict.value).toBe("LATE");
+  expect(input.baseline.items.find(i => i.wbsId === task.id)?.end).toBe("2026-12-11");
+  expect(after.slide4.planChanges.at(-1)?.content.value).toContain("2026-12-19");
+  expect(runChecks(input).some(check => check.field === "planChange")).toBe(false);
+});
+
+it("처음 보고할 때도 별도 계획 기준 확정을 요구하지 않는다", () => {
+  expect(runChecks(inputWeek7()).some(check => check.field === "plan")).toBe(false);
 });

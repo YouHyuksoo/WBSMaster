@@ -28,7 +28,7 @@ export function useProgressRole(projectId: string | null | undefined) {
   return useQuery({ queryKey: [...progressKeys.all, "role", projectId ?? ""], queryFn: () => api.progressReport.role(projectId!), ...on(projectId) });
 }
 export function useProgressReportData(projectId: string | null | undefined, week?: number) {
-  return useQuery({ queryKey: progressKeys.report(projectId ?? "", week), queryFn: () => api.progressReport.report(projectId!, week), retry: false, ...on(projectId) });
+  return useQuery({ queryKey: progressKeys.report(projectId ?? "", week), queryFn: () => api.progressReport.report(projectId!, week), staleTime: 0, refetchOnWindowFocus: true, retry: false, ...on(projectId) });
 }
 export function useProgressSettings(projectId: string | null | undefined, enabled = true) {
   return useQuery({ queryKey: progressKeys.settings(projectId ?? ""), queryFn: () => api.progressReport.settings(projectId!), enabled: !!projectId && enabled });
@@ -40,7 +40,7 @@ export function useManualActuals(projectId: string | null | undefined, enabled =
   return useQuery({ queryKey: progressKeys.manual(projectId ?? ""), queryFn: () => api.progressReport.manualActuals(projectId!), enabled: !!projectId && enabled });
 }
 export function useBaselineStatus(projectId: string | null | undefined, enabled = true) {
-  return useQuery({ queryKey: progressKeys.baseline(projectId ?? ""), queryFn: () => api.progressReport.baseline(projectId!), enabled: !!projectId && enabled });
+  return useQuery({ queryKey: progressKeys.baseline(projectId ?? ""), queryFn: () => api.progressReport.baseline(projectId!), staleTime: 0, refetchOnWindowFocus: true, enabled: !!projectId && enabled });
 }
 export function useInputStatus(projectId: string | null | undefined, week?: number, enabled = true) {
   return useQuery({ queryKey: progressKeys.input(projectId ?? "", week), queryFn: () => api.progressReport.inputStatus(projectId!, week), enabled: !!projectId && enabled });

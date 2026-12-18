@@ -12,6 +12,7 @@
 
 import { describe, expect, it } from "vitest";
 import JSZip from "jszip";
+import { snapshotFromWbs } from "../baseline";
 import { buildReport } from "../build";
 import { inputWeek7 } from "../__fixtures__/input-week7";
 import { renderPptx, reportFileName } from "./render";
@@ -31,6 +32,14 @@ describe("renderPptx", () => {
     for (const label of ["상태", "이월 계획", "확인 필요", "진행중", "진척", "보류", "연기", "지연", "완료"]) {
       expect(xml).toContain(">" + label + "</a:t>");
     }
+  });
+  it("확정 전 PPTX의 작업 종료일과 변경 이력에 최신 WBS를 쓴다", async () => {
+    const input = structuredClone(inputWeek7());
+    input.baseline = { version: 6, items: snapshotFromWbs(input.wbs) };
+    input.wbs.find(row => row.id === "w31")!.end = "2026-12-19";
+    const zip = await JSZip.loadAsync(await renderPptx(buildReport(input), null));
+    expect(await zip.file("ppt/slides/slide2.xml")!.async("string")).toContain("12/19");
+    expect(await zip.file("ppt/slides/slide4.xml")!.async("string")).toContain("2026-12-19");
   });
   it("슬라이드 4장 · 차트 · 브랜드 색 · 글꼴", async () => {
     const buf = await renderPptx(buildReport(inputWeek7()), null);

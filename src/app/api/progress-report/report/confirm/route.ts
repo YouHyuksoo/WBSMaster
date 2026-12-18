@@ -14,7 +14,7 @@ import { requireAuth, assertProjectAccess } from "@/lib/auth";
 import { assertPm } from "@/lib/progress-report/access";
 import { bad, readProjectId } from "@/lib/progress-report/http";
 import { collectReportInput } from "@/lib/progress-report/collect";
-import { buildReport } from "@/lib/progress-report/build";
+import { buildDraft } from "@/lib/progress-report/build";
 import { runChecks } from "@/lib/progress-report/checks";
 import { currentProjectWeek, parseWeek } from "@/lib/progress-report/report-week";
 
@@ -33,18 +33,31 @@ export async function POST(request: NextRequest) {
     const week = typeof body.week === "number" ? body.week : current;
     if (week === null || current === null) return bad("프로젝트 시작일이 없어 주차를 정할 수 없습니다.");
     if (week !== current && week !== current - 1) return bad("이번 주와 지난주만 확정할 수 있습니다. 그 이전 주차는 진행보고 설정에서 수기 실적으로 넣어 주세요.");
-    const input = await collectReportInput(projectId, week);
-    const checks = runChecks(input);
-    const blocks = checks.filter((c) => c.level === "BLOCK");
-    if (blocks.length) return NextResponse.json({ error: `확정 막음 ${blocks.length}건을 먼저 채워 주세요.`, checks }, { status: 409 });
-    const model = buildReport(input);
-    await prisma.progressReportSnapshot.upsert({
-      where: { projectId_weekNumber: { projectId, weekNumber: week } },
-      create: { projectId, weekNumber: week, model: model as object, baselineVersion: input.baseline?.version ?? null, confirmedById: user!.id },
-      update: { model: model as object, baselineVersion: input.baseline?.version ?? null, confirmedById: user!.id, confirmedAt: new Date() },
-    });
-    return NextResponse.json({ ok: true, week });
+    // 확정본과 자동으로 기록할 WBS 변경 내역은 한 시점의 자료를 쓰고 함께 저장한다.
+    return await prisma.$transaction(async tx => {
+      const input = await collectReportInput(projectId, week, undefined, tx);
+      const checks = runChecks(input);
+      const blocks = checks.filter((c) => c.level === "BLOCK");
+      if (blocks.length) return NextResponse.json({ error: `확정 막음 ${blocks.length}건을 먼저 채워 주세요.`, checks }, { status: 409 });
+      const { model, next } = buildDraft(input);
+      if (next) {
+        await tx.progressBaseline.create({ data: {
+          projectId, version: next.version, createdById: user!.id, items: next.items as object[],
+          ...(next.diff.length ? { diff: next.diff as object[], reason: next.reason } : {}),
+        } });
+      }
+      const snapshot = { model: model as object, baselineVersion: model.meta.baselineVersion, confirmedById: user!.id };
+      await tx.progressReportSnapshot.upsert({
+        where: { projectId_weekNumber: { projectId, weekNumber: week } },
+        create: { projectId, weekNumber: week, ...snapshot },
+        update: { ...snapshot, confirmedAt: new Date() },
+      });
+      return NextResponse.json({ ok: true, week });
+    }, { isolationLevel: "Serializable", timeout: 15000 });
   } catch (e) {
+    if (e && typeof e === "object" && "code" in e && (e.code === "P2034" || e.code === "P2002")) {
+      return bad("확정 중에 자료가 바뀌었습니다. 새로고침 후 다시 확정해 주세요.", 409);
+    }
     console.error("고객 진행보고 확정 실패:", e);
     return bad("고객 진행보고를 확정할 수 없습니다.", 500);
   }
