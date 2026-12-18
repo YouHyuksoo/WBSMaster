@@ -17,6 +17,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { reportPeriod, withReportDates } from "@/lib/report-calendar";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { requireAuth, assertProjectAccess } from "@/lib/auth";
@@ -86,7 +87,7 @@ export async function GET(request: NextRequest) {
       ],
     });
 
-    return NextResponse.json(reports);
+    return NextResponse.json(reports.map(withReportDates));
   } catch (error) {
     console.error("주간보고 목록 조회 실패:", error);
     return NextResponse.json(
@@ -157,8 +158,7 @@ export async function POST(request: NextRequest) {
       data: {
         year: parseInt(year, 10),
         weekNumber: parseInt(weekNumber, 10),
-        weekStart: new Date(weekStart),
-        weekEnd: new Date(weekEnd),
+        ...reportPeriod(project.startDate, Number(year), Number(weekNumber)),
         issueContent: issueContent || null,
         status: "DRAFT",
         userId: currentUserId,

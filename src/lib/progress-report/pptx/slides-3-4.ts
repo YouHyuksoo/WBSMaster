@@ -16,7 +16,7 @@ import { newSlide, sub, type Deck } from "./frame";
 import { C, FONT, TABLE_OPTS, i, pt, t, td, tdL, th } from "./style";
 
 export const RECORDS_TITLE = "이슈 · 협의사항 · 계획 변경";
-/** 보고는 월요일: 전주 실적 = 보고 주차(월~일), 금주 계획 = 보고일이 든 주(월~일) */
+/** 보고는 월요일: 전주 실적 = 보고 주차(월~금), 금주 계획 = 보고일이 든 주(월~금) */
 export const WEEK_TITLE = "전주 실적 · 금주 계획";
 const TOP = 66;
 /** 이 아래는 쪽 번호 · 로고 자리 */

@@ -6,11 +6,15 @@
  * 초보자 가이드:
  * 1. **WORK_CATEGORIES**: 업무 카테고리 목록
  * 2. **REPORT_STATUS**: 보고서 상태
- * 3. **getWeekInfo**: ISO 주차 정보 계산 함수
+ * 3. **getProjectWeekInfo**: 프로젝트 주차와 월~금 보고 기간
  * 4. **getResultState**: 전주 실적 상태 (진행중 · 완료, 미착수 없음)
  */
 
-import { WorkCategory, ReportStatus } from "@/lib/api";
+import { getProjectWeekInfo } from "@/lib/report-calendar";
+import { toDay } from "@/lib/progress-report/dates";
+import type { WorkCategory, ReportStatus } from "@/lib/api";
+
+export { getProjectWeekInfo, getProjectWeekDateRange, getWeekDateRange, getISOWeekInfo } from "@/lib/report-calendar";
 
 /** 업무 카테고리 목록 */
 export const WORK_CATEGORIES: { value: WorkCategory; label: string; color: string }[] = [
@@ -55,57 +59,6 @@ export function getCategoryInfo(value: WorkCategory) {
 }
 
 /**
- * ISO 주차 정보 계산
- * @param date 날짜
- * @returns { year, week, weekStart, weekEnd }
- */
-export function getISOWeekInfo(date: Date): {
-  year: number;
-  week: number;
-  weekStart: Date;
-  weekEnd: Date;
-} {
-  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-  const dayNum = d.getUTCDay() || 7;
-  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
-  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-  const weekNo = Math.ceil((((d.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
-
-  // 주의 시작일(월요일)과 종료일(일요일) 계산
-  const weekStart = new Date(date);
-  weekStart.setDate(date.getDate() - (date.getDay() || 7) + 1);
-  weekStart.setHours(0, 0, 0, 0);
-
-  const weekEnd = new Date(weekStart);
-  weekEnd.setDate(weekStart.getDate() + 6);
-  weekEnd.setHours(23, 59, 59, 999);
-
-  return {
-    year: d.getUTCFullYear(),
-    week: weekNo,
-    weekStart,
-    weekEnd,
-  };
-}
-
-/**
- * 특정 연도의 특정 주차에 대한 날짜 범위 계산
- */
-export function getWeekDateRange(year: number, weekNumber: number): { start: Date; end: Date } {
-  // 해당 연도의 1월 4일이 속한 주가 1주차
-  const jan4 = new Date(year, 0, 4);
-  const jan4Day = jan4.getDay() || 7;
-  const weekStart = new Date(jan4);
-  weekStart.setDate(jan4.getDate() - jan4Day + 1 + (weekNumber - 1) * 7);
-
-  const weekEnd = new Date(weekStart);
-  weekEnd.setDate(weekStart.getDate() + 6);
-  weekEnd.setHours(23, 59, 59, 999);
-
-  return { start: weekStart, end: weekEnd };
-}
-
-/**
  * 날짜를 YYYY-MM-DD 형식으로 포맷
  */
 export function formatDate(date: Date | string | null | undefined): string {
@@ -121,112 +74,21 @@ export function formatShortDate(date: Date | string | null | undefined): string 
   if (!date) return "";
   const d = typeof date === "string" ? new Date(date) : date;
   const days = ["일", "월", "화", "수", "목", "금", "토"];
-  return `${d.getMonth() + 1}/${d.getDate()} (${days[d.getDay()]})`;
+  const day = toDay(d);
+  const dow = new Date(day + "T00:00:00Z").getUTCDay();
+  return formatMonthDay(d) + " (" + days[dow] + ")";
+}
+
+function formatMonthDay(date: Date): string {
+  const [, month, day] = toDay(date).split("-");
+  return Number(month) + "/" + Number(day);
 }
 
 /**
- * 주차 드롭다운 라벨 생성: "12주차 (3/30 ~ 4/5)"
+ * 주차 드롭다운 라벨 생성: "12주차 (3/30 ~ 4/3)"
  */
 export function formatWeekOptionLabel(week: number, start: Date, end: Date): string {
-  const md = (d: Date) => `${d.getMonth() + 1}/${d.getDate()}`;
-  return `${week}주차 (${md(start)} ~ ${md(end)})`;
-}
-
-/**
- * 프로젝트 시작일 기반 주차 정보 계산
- * 프로젝트 시작일이 속한 주의 월요일을 1주차 시작으로 계산합니다.
- *
- * @example
- * projectStartDate = 2026-01-08 (수요일)
- * -> 1주차: 01/06 (월) ~ 01/12 (일) - 시작일이 속한 주의 월요일부터
- * -> 2주차: 01/13 (월) ~ 01/19 (일)
- *
- * @param currentDate 현재 날짜
- * @param projectStartDate 프로젝트 시작일
- * @returns { year, week, weekStart, weekEnd }
- */
-export function getProjectWeekInfo(
-  currentDate: Date,
-  projectStartDate: Date
-): {
-  year: number;
-  week: number;
-  weekStart: Date;
-  weekEnd: Date;
-} {
-  // 프로젝트 시작일 정규화 (시간 제거)
-  const projectStart = new Date(projectStartDate);
-  projectStart.setHours(0, 0, 0, 0);
-
-  // 프로젝트 시작일이 속한 주의 월요일 계산
-  const projectStartDay = projectStart.getDay();
-  const daysFromMondayToStart = projectStartDay === 0 ? 6 : projectStartDay - 1;
-  const projectFirstMonday = new Date(projectStart);
-  projectFirstMonday.setDate(projectStart.getDate() - daysFromMondayToStart);
-  projectFirstMonday.setHours(0, 0, 0, 0);
-
-  // 현재 날짜 정규화
-  const current = new Date(currentDate);
-  current.setHours(0, 0, 0, 0);
-
-  // 현재 날짜가 속한 주의 월요일 계산
-  const currentDay = current.getDay();
-  const daysFromMonday = currentDay === 0 ? 6 : currentDay - 1;
-  const currentMonday = new Date(current);
-  currentMonday.setDate(current.getDate() - daysFromMonday);
-  currentMonday.setHours(0, 0, 0, 0);
-
-  // 프로젝트 첫 월요일부터 현재 월요일까지의 주 수 계산
-  const diffTime = currentMonday.getTime() - projectFirstMonday.getTime();
-  const diffWeeks = Math.floor(diffTime / (1000 * 60 * 60 * 24 * 7));
-  const weekNumber = diffWeeks + 1;
-
-  // 주의 시작일(월요일)과 종료일(일요일) 계산
-  const weekStart = new Date(currentMonday);
-  const weekEnd = new Date(currentMonday);
-  weekEnd.setDate(currentMonday.getDate() + 6);
-  weekEnd.setHours(23, 59, 59, 999);
-
-  return {
-    year: current.getFullYear(),
-    week: weekNumber,
-    weekStart,
-    weekEnd,
-  };
-}
-
-/**
- * 프로젝트 시작일 기반으로 특정 주차의 날짜 범위 계산
- * 프로젝트 시작일이 속한 주의 월요일을 1주차 시작으로 계산합니다.
- *
- * @param projectStartDate 프로젝트 시작일
- * @param weekNumber 주차 번호 (1부터 시작)
- * @returns { start: 주차 시작일(월요일), end: 주차 종료일(일요일) }
- */
-export function getProjectWeekDateRange(
-  projectStartDate: Date,
-  weekNumber: number
-): { start: Date; end: Date } {
-  // 프로젝트 시작일 정규화
-  const projectStart = new Date(projectStartDate);
-  projectStart.setHours(0, 0, 0, 0);
-
-  // 프로젝트 시작일이 속한 주의 월요일 계산
-  const projectStartDay = projectStart.getDay();
-  const daysFromMondayToStart = projectStartDay === 0 ? 6 : projectStartDay - 1;
-  const projectFirstMonday = new Date(projectStart);
-  projectFirstMonday.setDate(projectStart.getDate() - daysFromMondayToStart);
-  projectFirstMonday.setHours(0, 0, 0, 0);
-
-  // N주차의 월요일 = 첫 월요일 + (N-1) * 7일
-  const weekStart = new Date(projectFirstMonday);
-  weekStart.setDate(projectFirstMonday.getDate() + (weekNumber - 1) * 7);
-
-  const weekEnd = new Date(weekStart);
-  weekEnd.setDate(weekStart.getDate() + 6);
-  weekEnd.setHours(23, 59, 59, 999);
-
-  return { start: weekStart, end: weekEnd };
+  return `${week}주차 (${formatMonthDay(start)} ~ ${formatMonthDay(end)})`;
 }
 
 /**

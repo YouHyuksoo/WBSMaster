@@ -144,8 +144,8 @@ export default function SummaryDetailPage({ params }: PageProps) {
               {summary && (
                 <p className="text-text-secondary mt-1">
                   {summary.year}년 {summary.weekNumber}주차 •{" "}
-                  {new Date(summary.weekStart).toLocaleDateString("ko-KR")} ~{" "}
-                  {new Date(summary.weekEnd).toLocaleDateString("ko-KR")}
+                  {new Date(summary.weekStart).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })} ~{" "}
+                  {new Date(summary.weekEnd).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })}
                 </p>
               )}
             </div>

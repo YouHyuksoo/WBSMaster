@@ -359,7 +359,7 @@ export const DATABASE_SCHEMA = {
       year: { type: "int", description: "연도 (예: 2026)" },
       weekNumber: { type: "int", description: "주차 (1~53, ISO 주차 기준)" },
       weekStart: { type: "datetime", description: "해당 주 시작일 (월요일)" },
-      weekEnd: { type: "datetime", description: "해당 주 종료일 (일요일)" },
+      weekEnd: { type: "datetime", description: "해당 주 종료일 (금요일)" },
       issueContent: { type: "string?", description: "이슈 내용 (HTML 형식, React-Quill)" },
       status: {
         type: "enum",

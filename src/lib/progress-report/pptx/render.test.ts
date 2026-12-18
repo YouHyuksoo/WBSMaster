@@ -44,10 +44,10 @@ describe("renderPptx", () => {
     const zip = await JSZip.loadAsync(await renderPptx(buildReport(inputWeek7()), null));
     const s3 = await zip.file("ppt/slides/slide3.xml")!.async("string");
     expect(s3).toContain(WEEK_TITLE);
-    // 7주차(12/7 ~ 12/13) 보고서: 보고일 12/14(월), 실적은 일요일까지, 계획은 보고일이 든 주
+    // 7주차(12/7 ~ 12/11) 보고서: 보고일 12/14(월), 실적은 금요일까지, 계획은 보고일이 든 주
     expect(s3).toContain("7주차 · 12/14(월) 보고");
-    expect(s3).toContain("(12/7 ~ 12/13)");
-    expect(s3).toContain("(12/14 ~ 12/20)");
+    expect(s3).toContain("(12/7 ~ 12/11)");
+    expect(s3).toContain("(12/14 ~ 12/18)");
     expect(s3).not.toContain("협의사항");
     const s4 = await zip.file("ppt/slides/slide4.xml")!.async("string");
     expect(s4).toContain(RECORDS_TITLE);

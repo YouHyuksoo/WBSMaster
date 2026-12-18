@@ -13,6 +13,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { withReportDates } from "@/lib/report-calendar";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, assertProjectAccess } from "@/lib/auth";
 
@@ -61,7 +62,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     const denied = await assertProjectAccess(summary.projectId, user!);
     if (denied) return denied;
 
-    return NextResponse.json(summary);
+    return NextResponse.json(withReportDates(summary));
   } catch (error) {
     console.error("Failed to fetch weekly summary:", error);
     return NextResponse.json(
@@ -169,7 +170,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       },
     });
 
-    return NextResponse.json(summary);
+    return NextResponse.json(withReportDates(summary));
   } catch (error) {
     console.error("Failed to update weekly summary:", error);
     return NextResponse.json(

@@ -12,6 +12,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { withReportDates } from "@/lib/report-calendar";
 import { prisma } from "@/lib/prisma";
 import { ReportStatus } from "@prisma/client";
 import { requireAuth, assertProjectAccess } from "@/lib/auth";
@@ -83,7 +84,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     const denied = await assertProjectAccess(report.projectId, user!);
     if (denied) return denied;
 
-    return NextResponse.json(report);
+    return NextResponse.json(withReportDates(report));
   } catch (error) {
     console.error("주간보고 상세 조회 실패:", error);
     return NextResponse.json(
@@ -176,7 +177,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       return updated;
     }, { timeout: 20000 });
 
-    return NextResponse.json(report);
+    return NextResponse.json(withReportDates(report));
   } catch (error) {
     console.error("주간보고 수정 실패:", error);
     return NextResponse.json(

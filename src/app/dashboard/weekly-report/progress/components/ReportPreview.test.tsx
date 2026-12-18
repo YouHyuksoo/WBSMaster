@@ -34,9 +34,9 @@ describe("ReportPreview", () => {
     const slides = screen.getAllByTestId("report-slide");
     const subs = (el: HTMLElement) => Array.from(el.querySelectorAll(".sub")).map((s) => s.textContent ?? "");
     expect(slides[2].querySelector(".tt")?.textContent).toBe("MES 고도화 전주 실적 · 금주 계획 / 예시 고객");
-    // 7주차(12/7 ~ 12/13) 보고서는 12/14 월요일에 보고한다: 실적은 일요일까지, 계획은 보고일이 든 주
+    // 7주차(12/7 ~ 12/11) 보고서는 12/14 월요일에 보고한다: 실적은 금요일까지, 계획은 보고일이 든 주
     expect(slides[2].querySelector(".wkno")?.textContent).toContain("7주차 · 12/14(월) 보고");
-    expect(subs(slides[2]).filter((s) => /전주 실적|금주 계획/.test(s))).toEqual([expect.stringContaining("전주 실적(12/7 ~ 12/13)"), expect.stringContaining("금주 계획(12/14 ~ 12/20)")]);
+    expect(subs(slides[2]).filter((s) => /전주 실적|금주 계획/.test(s))).toEqual([expect.stringContaining("전주 실적(12/7 ~ 12/11)"), expect.stringContaining("금주 계획(12/14 ~ 12/18)")]);
     expect(slides[2].querySelector(".pg")?.textContent).toBe("3");
     expect(slides[3].querySelector(".tt")?.textContent).toBe("MES 고도화 이슈 · 협의사항 · 계획 변경 / 예시 고객");
     expect(slides[3].querySelector(".pg")?.textContent).toBe("4");

@@ -7,7 +7,7 @@ import type { Prisma, ReportItemType, WorkCategory } from "@prisma/client";
 import { createInterview } from "@/lib/services/interviewService";
 import { createIssue } from "@/lib/services/issueService";
 import { createDiscussionItem } from "@/lib/services/discussionItemService";
-import { getProjectWeekInfo } from "@/app/dashboard/weekly-report/constants";
+import { getProjectWeekInfo } from "@/lib/report-calendar";
 import { INTAKE_POLICIES, normalizeValue } from "@/lib/chat-intake/policies";
 import { IntakeError, type IntakeItem, type IntakeTarget } from "@/lib/chat-intake/types";
 
@@ -20,7 +20,7 @@ export function duplicateSignature(rows: unknown): string {
 export async function reportingWeek(tx: Prisma.TransactionClient, projectId: string, date: string) {
   const project = await tx.project.findUnique({ where: { id: projectId }, select: { startDate: true } });
   if (!project?.startDate) throw new IntakeError("프로젝트 시작일을 설정한 뒤 주간보고를 등록해 주세요.");
-  const w = getProjectWeekInfo(new Date(`${date}T12:00:00`), project.startDate);
+  const w = getProjectWeekInfo(new Date(`${date}T12:00:00+09:00`), project.startDate);
   if (w.week < 1) throw new IntakeError("프로젝트 시작 전 주차입니다. 보고 대상 날짜를 확인해 주세요.");
   return { year: w.year, weekNumber: w.week, weekStart: w.weekStart, weekEnd: w.weekEnd };
 }

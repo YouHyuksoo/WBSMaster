@@ -3,7 +3,7 @@
  * @description 주간보고 주차 선택: 좌우 화살표가 바로 앞 · 다음 주차를 선택하는지 검사합니다.
  * 초보자 가이드:
  * - 회귀: 화살표가 카드 목록만 밀어, 눌러도 보고서 주차가 바뀌지 않았다
- * - 2026-11-01(일) 시작 → 1주차 10/26(월)~11/1(일)
+ * - 2026-11-01(일) 시작 → 1주차 10/26(월)~10/30(금)
  */
 import { useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
@@ -44,6 +44,7 @@ describe("주간보고 주차 선택", () => {
     fireEvent.click(button("이전 주차"));
     expect(onChange).toHaveBeenLastCalledWith(info(1));
     expect(selected()).toContain("1주");
+    expect(screen.getByText("10/26 (월) ~ 10/30 (금)")).toBeTruthy();
   });
 
   it("1주차에서는 이전 화살표가 꺼진다", () => {

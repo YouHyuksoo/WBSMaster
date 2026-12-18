@@ -50,7 +50,7 @@ describe("parseWeek / resolveWeek", () => {
     const { ctx } = setup();
     const w = await resolveWeek(ctx, "this", new Date(2026, 10, 10));
     if ("error" in w) throw new Error(w.error);
-    expect(weekLabel(w)).toBe("6주차(11-09~11-15)");
+    expect(weekLabel(w)).toBe("6주차(11-09~11-13)");
   });
 });
 

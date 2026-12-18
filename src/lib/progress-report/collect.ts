@@ -7,13 +7,14 @@
  * 1. 주 범위는 주간 업무보고와 같은 프로젝트 주차 (프로젝트 시작일이 든 주의 월요일이 1주차)
  * 2. 날짜는 모두 KST 달력 날짜로 바꾼다
  * 3. 주간 업무보고는 그 주차 보고서 중 제출(SUBMITTED)된 것만 근거로 쓴다
- * 4. 보고서 주차 = 실적이 쌓인 주(월~일). 보고는 그다음 월요일에 하므로 지난 주차의 기준일은 그 주 일요일, 아직 진행 중인 주차만 오늘이다
+ * 4. 보고서 주차 = 실적이 쌓인 주(월~금). 보고는 그다음 월요일에 하므로 지난 주차의 기준일은 그 주 금요일, 아직 진행 중인 주차만 오늘이다
  */
 
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
-import { addDays, dayDiff, toDay, toDayOrNull } from "./dates";
-import { firstMonday } from "./util";
+import { toDay, toDayOrNull } from "./dates";
+import { reportWeekDays } from "@/lib/report-calendar";
+export { projectWeekOf } from "@/lib/report-calendar";
 import type { Phase } from "./defaults";
 import type { PlanDiff } from "./baseline";
 import type { ReportInput, Solution } from "./input";
@@ -22,17 +23,11 @@ import { parseSolutions } from "./solutions";
 
 const LEVEL: Record<string, number> = { LEVEL1: 1, LEVEL2: 2, LEVEL3: 3, LEVEL4: 4 };
 
-/** 기준일이 든 프로젝트 주차 */
-export function projectWeekOf(projectStart: string, day: string): number {
-  return Math.floor(dayDiff(firstMonday(projectStart), day) / 7) + 1;
-}
-
 export async function collectReportInput(projectId: string, week: number, asOfIn?: string, db: Prisma.TransactionClient = prisma): Promise<ReportInput> {
   const project = await db.project.findUnique({ where: { id: projectId }, select: { startDate: true, endDate: true } });
   const projectStart = toDayOrNull(project?.startDate);
-  const weekStart = projectStart ? addDays(firstMonday(projectStart), (week - 1) * 7) : toDay(new Date());
-  const weekEnd = addDays(weekStart, 6);
   const today = toDay(new Date());
+  const { weekStart, weekEnd } = projectStart ? reportWeekDays(projectStart, week) : reportWeekDays(today);
   const asOf = asOfIn ?? (today >= weekStart && today <= weekEnd ? today : weekEnd);
 
   const [setting, baseline, wbs, sprints, areas, wbsAreas, issues, discussions, baselines, snaps, manuals, reports, members] = await Promise.all([

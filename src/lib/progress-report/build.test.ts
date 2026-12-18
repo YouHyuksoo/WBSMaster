@@ -78,3 +78,14 @@ describe("buildReport", () => {
     expect(g.verdict.value).toBeNull();
   });
 });
+
+it("누계는 금요일 기준, 다음 주 작업에는 양쪽 주말만 걸치는 일을 넣지 않는다", () => {
+  const input = inputWeek7({ weeklyItems: [] });
+  const tasks = ["2026-12-12", "2026-12-14", "2026-12-18", "2026-12-19"].map(day => ({
+    ...input.wbs.at(-1)!, id: day, start: day, end: day, progress: 0,
+  }));
+  const model = buildReport({ ...input, wbs: [...input.wbs, ...tasks] });
+  expect(model.slide1.chart.weekEnds.slice(6, 9)).toEqual(["2026-12-11", "2026-12-18", "2026-12-25"]);
+  expect(model.slide5.nextPlan.filter(row => row.key.startsWith("2026-")).map(row => row.key).sort())
+    .toEqual(["2026-12-14", "2026-12-18"]);
+});

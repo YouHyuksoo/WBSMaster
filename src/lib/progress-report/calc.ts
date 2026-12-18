@@ -41,7 +41,7 @@ export function weighted(rows: { weight: number; value: number | null }[]): numb
   return round1(rows.reduce((s, r) => s + r.weight * (r.value as number), 0) / sum);
 }
 
-/** 주 끝(일요일)마다 가중 누계 계획 %. 날짜 없는 작업은 0 으로 본다 */
+/** 주 끝(금요일)마다 가중 누계 계획 %. 날짜 없는 작업은 0 으로 본다 */
 export function weeklyPlanSeries(items: BaselineItem[], weekEnds: Day[]): number[] {
   return weekEnds.map((we) => weighted(items.map((i) => ({ weight: i.weight, value: planPct(i.start, i.end, we) ?? 0 }))) ?? 0);
 }

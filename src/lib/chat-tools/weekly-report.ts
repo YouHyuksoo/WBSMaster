@@ -12,6 +12,7 @@
 
 import type { ReportItemType, WorkCategory } from "@prisma/client";
 import { formatResultState, getProjectWeekDateRange, getProjectWeekInfo } from "@/app/dashboard/weekly-report/constants";
+import { toDay } from "@/lib/progress-report/dates";
 import { obj } from "./args";
 import { PENDING_ACTION_TTL_MS } from "./proposals";
 import type { ChatTool, ProposalOp, ToolContext, ToolResult } from "./types";
@@ -40,18 +41,15 @@ export async function resolveWeek(ctx: ToolContext, week: WeekArg, today = new D
   const project = await ctx.prisma.project.findUnique({ where: { id: ctx.projectId }, select: { startDate: true } });
   if (!project?.startDate) return { error: "프로젝트 시작일이 없어 주차를 정할 수 없습니다. 프로젝트 설정에서 시작일을 넣어 주세요." };
   const start = new Date(project.startDate);
-  const current = getProjectWeekInfo(today, start).week;
+  const { week: current, year } = getProjectWeekInfo(today, start);
   const n = typeof week === "number" ? week : current + (week === "last" ? -1 : week === "next" ? 1 : 0);
   if (n < 1) return { error: "프로젝트 시작 전 주차입니다." };
   const range = getProjectWeekDateRange(start, n);
-  return { year: today.getFullYear(), weekNumber: n, weekStart: range.start.toISOString(), weekEnd: range.end.toISOString() };
+  return { year, weekNumber: n, weekStart: range.start.toISOString(), weekEnd: range.end.toISOString() };
 }
 
-/** 서버 현지 날짜로 MM-DD (ISO 문자열을 자르면 UTC 라 한국 월요일이 전날로 보인다) */
-const md = (iso: string) => {
-  const d = new Date(iso);
-  return `${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
+/** 한국 날짜 기준 월·일 */
+const md = (iso: string) => toDay(iso).slice(5);
 export const weekLabel = (w: WeekInfo) => `${w.weekNumber}주차(${md(w.weekStart)}~${md(w.weekEnd)})`;
 
 async function findMyReport(ctx: ToolContext, w: WeekInfo): Promise<ReportRow | null> {

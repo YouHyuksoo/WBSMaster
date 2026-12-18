@@ -12,6 +12,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { reportPeriod, withReportDates } from "@/lib/report-calendar";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, assertProjectAccess } from "@/lib/auth";
 
@@ -71,7 +72,7 @@ export async function GET(request: NextRequest) {
       orderBy: [{ year: "desc" }, { weekNumber: "desc" }, { createdAt: "desc" }],
     });
 
-    return NextResponse.json(summaries);
+    return NextResponse.json(summaries.map(withReportDates));
   } catch (error) {
     console.error("Failed to fetch weekly summaries:", error);
     return NextResponse.json(
@@ -96,8 +97,6 @@ export async function POST(request: NextRequest) {
       projectId,
       year,
       weekNumber,
-      weekStart,
-      weekEnd,
       title,
       reportIds,
     } = body;
@@ -112,6 +111,9 @@ export async function POST(request: NextRequest) {
 
     const denied = await assertProjectAccess(projectId, user!);
     if (denied) return denied;
+
+    const project = await prisma.project.findUnique({ where: { id: projectId }, select: { startDate: true } });
+    if (!project) return NextResponse.json({ error: "프로젝트를 찾을 수 없습니다." }, { status: 404 });
 
     // 선택된 주간보고들 조회 (같은 프로젝트 것만)
     const reports = await prisma.weeklyReport.findMany({
@@ -171,8 +173,7 @@ export async function POST(request: NextRequest) {
         projectId,
         year,
         weekNumber,
-        weekStart: new Date(weekStart),
-        weekEnd: new Date(weekEnd),
+        ...reportPeriod(project.startDate, Number(year), Number(weekNumber)),
         title,
         memberIds,
         reportIds,

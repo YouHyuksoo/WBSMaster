@@ -4,7 +4,7 @@
  * 테스트용 7주차 입력. 일정 · 진척은 설계 시안 v8 의 WBS 값, 이슈 · 협의는 예시(실명 없음).
  *
  * 초보자 가이드:
- * 1. 프로젝트 시작 2026-11-01 → 7주차 = 12/7~12/13, 기준일 12/9
+ * 1. 프로젝트 시작 2026-11-01 → 7주차 = 12/7~12/11, 기준일 12/9
  */
 
 import type { ReportInput, WbsNode } from "../input";
@@ -46,7 +46,7 @@ export const AREAS: ReportInput["areas"] = [
 
 export function inputWeek7(over: Partial<ReportInput> = {}): ReportInput {
   return {
-    projectId: "p1", projectStart: "2026-11-01", projectEnd: "2027-02-28", asOf: "2026-12-09", week: 7, weekStart: "2026-12-07", weekEnd: "2026-12-13",
+    projectId: "p1", projectStart: "2026-11-01", projectEnd: "2027-02-28", asOf: "2026-12-09", week: 7, weekStart: "2026-12-07", weekEnd: "2026-12-11",
     setting: { title: "MES 고도화 / 예시 고객", logoPath: "progress-report/p1/logo.png", phaseMap: [{ phase: "분석·설계", wbsIds: ["w1"] }, { phase: "개발", wbsIds: ["w4"] }], milestoneInclude: [], milestoneExclude: [] },
     baseline: null, wbs: WBS,
     sprints: [{ wbsId: "w3", deadline: "2026-12-24", stages: [{ name: "고객 시연", start: "2026-12-21", end: "2026-12-24" }] }],

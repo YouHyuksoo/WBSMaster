@@ -12,7 +12,7 @@ import { buildReport } from "./build";
 import { regenerate } from "./regenerate";
 
 function setup() {
-  const input = structuredClone(inputWeek7({ asOf: "2026-12-13" }));
+  const input = structuredClone(inputWeek7({ asOf: "2026-12-13", weekEnd: "2026-12-13" }));
   const task = input.wbs.find(w => w.id === "w311")!;
   Object.assign(task, { start: "2026-12-08", end: "2026-12-11" });
   const tag = input.wbs.find(w => w.id === "w2")!;
@@ -68,4 +68,15 @@ describe("확정본 재생성", () => {
     input.setting!.title = "";
     expect(() => regenerate(input, saved, "actuals", "수정")).toThrow(/제목/);
   });
+});
+
+it("기존 일요일 확정본은 일정 재생성 때도 날짜와 실적을 보존하고 주차 이동은 거부한다", () => {
+  const { input, saved } = setup();
+  input.weekEnd = "2026-12-11";
+  const { model } = regenerate(input, saved, "schedule", "일정 반영");
+  expect(model.meta.weekRange).toEqual(saved.meta.weekRange);
+  expect(model.meta.asOf).toBe("2026-12-13");
+  expect(model.slide1.chart.weekEnds).toEqual(saved.slide1.chart.weekEnds);
+  expect(model.slide1.chart.actual).toEqual(saved.slide1.chart.actual);
+  expect(() => regenerate({ ...input, weekStart: "2026-12-14" }, saved, "schedule", "")).toThrow(/기간/);
 });

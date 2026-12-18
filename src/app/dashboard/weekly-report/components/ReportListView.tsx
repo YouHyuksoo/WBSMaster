@@ -133,7 +133,7 @@ export function ReportListView({ onSelectReport, onCreateNew, memberFilter, onMe
     return [currentYear - 2, currentYear - 1, currentYear, currentYear + 1];
   }, []);
 
-  // 주차 옵션 생성 (프로젝트 기준: 1주차 ~ 현재주차+4), 라벨에 주 기간(월~일) 표시
+  // 주차 옵션 생성 (프로젝트 기준: 1주차 ~ 현재주차+4), 라벨에 주 기간(월~금) 표시
   const weekOptions = useMemo(() => {
     if (!selectedProject?.startDate) {
       // 프로젝트가 없으면 기본 1~53주 (선택 연도의 ISO 주차)

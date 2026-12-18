@@ -4,11 +4,11 @@
  * 보고서 3 · 4장(전주 실적 · 계획에 없던 작업 · 금주 계획 · 이슈 · 협의 · 계획 변경)을 만든다. 모델 칸은 slide5(3장), slide3 · slide4(4장, 맨 뒤).
  *
  * 초보자 가이드:
- * 1. 이슈 · 협의는 보고 주차(월~일)에 열려 있거나 그 주에 결정된 건만
- * 2. 보고는 그다음 월요일에 한다: 전주 실적(thisWeek) = 보고 주차 주간 업무보고의 전주 실적, 금주 계획(nextPlan) = 같은 보고의 차주 계획, 없으면 보고일이 든 주(월~일)에 걸친 WBS 말단 작업 (nextPlanSource 로 구분)
+ * 1. 이슈 · 협의는 보고 주차(월~금)에 열려 있거나 그 주에 결정된 건만
+ * 2. 보고는 그다음 월요일에 한다: 전주 실적(thisWeek) = 보고 주차 주간 업무보고의 전주 실적, 금주 계획(nextPlan) = 같은 보고의 차주 계획, 없으면 보고일이 든 주(월~금)에 걸친 WBS 말단 작업 (nextPlanSource 로 구분)
  */
 
-import { addDays } from "./dates";
+import { nextReportWeek } from "@/lib/report-calendar";
 import { describeDiff } from "./baseline";
 import { c, leaves } from "./util";
 import type { DiscussionIn, IssueIn, ReportInput } from "./input";
@@ -87,7 +87,7 @@ export function buildRecords(input: ReportInput, topOf: TopOf) {
   const unplannedTotal = c(Math.round(unplannedItems.reduce((t, w) => t + (w.effortDays ?? 0), 0) * 10) / 10, "unplanned");
 
   const nextItems = input.weeklyItems.filter((w) => w.type === "NEXT_PLAN");
-  const ns = addDays(e, 1), ne = addDays(e, 7);
+  const { start: ns, end: ne } = nextReportWeek(s, e);
   const nextPlan = nextItems.length
     ? nextItems.map((w) => ({ key: w.id, code: c(w.linkedWbsId ? wbsById.get(w.linkedWbsId)?.code : "", "nextPlan", w.id), title: c(w.title, "nextPlan", w.id), due: c(w.targetDate, "nextPlan", w.id) }))
     : leaves(input.wbs).filter((w) => w.start && w.end && w.start <= ne && w.end >= ns && w.progress < 100)

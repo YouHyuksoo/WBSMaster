@@ -20,35 +20,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, assertProjectAccess } from "@/lib/auth";
+import { isoWeek } from "@/lib/progress-report/util";
+import { reportPeriod } from "@/lib/report-calendar";
+import { addDays, toDay } from "@/lib/progress-report/dates";
 
-/**
- * ISO 주차 계산 함수
- * 월요일을 주의 시작으로 함
- */
-function getISOWeek(date: Date): { year: number; week: number } {
-  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-  const dayNum = d.getUTCDay() || 7;
-  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
-  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-  const weekNo = Math.ceil((((d.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
-  return { year: d.getUTCFullYear(), week: weekNo };
-}
-
-/**
- * 특정 주차의 시작일(월요일)과 종료일(일요일) 계산
- */
-function getWeekDateRange(year: number, weekNumber: number): { start: Date; end: Date } {
-  // 해당 연도의 1월 4일이 속한 주가 1주차
-  const jan4 = new Date(year, 0, 4);
-  const jan4Day = jan4.getDay() || 7;
-  const weekStart = new Date(jan4);
-  weekStart.setDate(jan4.getDate() - jan4Day + 1 + (weekNumber - 1) * 7);
-
-  const weekEnd = new Date(weekStart);
-  weekEnd.setDate(weekStart.getDate() + 6);
-  weekEnd.setHours(23, 59, 59, 999);
-
-  return { start: weekStart, end: weekEnd };
+function previousCalendarWeek(start: Date) {
+  const { year, week } = isoWeek(addDays(toDay(start), -7));
+  return { year, weekNumber: week };
 }
 
 /**
@@ -81,27 +59,21 @@ export async function GET(request: NextRequest) {
 
     const currentUserId = user!.id;
 
-    // 전주 계산
-    let prevYear = year;
-    let prevWeek = weekNumber - 1;
-    if (prevWeek < 1) {
-      prevYear = year - 1;
-      // 작년의 마지막 주차 계산
-      const dec31 = new Date(prevYear, 11, 31);
-      const isoWeek = getISOWeek(dec31);
-      prevWeek = isoWeek.week;
-    }
+    const project = await prisma.project.findUnique({ where: { id: projectId }, select: { startDate: true } });
+    if (!project) return NextResponse.json({ error: "프로젝트를 찾을 수 없습니다." }, { status: 404 });
+    const { weekStart, weekEnd } = reportPeriod(project.startDate, year, weekNumber);
+    const previous = project.startDate
+      ? { weekNumber: weekNumber - 1 }
+      : previousCalendarWeek(weekStart);
 
-    // 1. 전주의 주간보고에서 차주계획(NEXT_PLAN) 항목 조회
-    const previousReport = await prisma.weeklyReport.findUnique({
+    // 프로젝트 주차는 연도가 바뀌어도 이어진다. 프로젝트 1주차에는 이전 보고서가 없다.
+    const previousReport = project.startDate && weekNumber === 1 ? null : await prisma.weeklyReport.findFirst({
       where: {
-        projectId_userId_year_weekNumber: {
-          projectId,
-          userId: currentUserId,
-          year: prevYear,
-          weekNumber: prevWeek,
-        },
+        projectId,
+        userId: currentUserId,
+        ...previous,
       },
+      orderBy: { createdAt: "desc" },
       include: {
         items: {
           where: {
@@ -131,8 +103,6 @@ export async function GET(request: NextRequest) {
     });
 
     // 2. 해당 주에 완료된 Task 조회
-    const { start: weekStart, end: weekEnd } = getWeekDateRange(year, weekNumber);
-
     const completedTasks = await prisma.task.findMany({
       where: {
         projectId,

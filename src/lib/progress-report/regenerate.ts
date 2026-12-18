@@ -9,7 +9,7 @@ import type { RegenerationMode } from "./api-types";
 import { diffBaseline, snapshotFromWbs } from "./baseline";
 import { buildReport } from "./build";
 import { runChecks } from "./checks";
-import { toDay } from "./dates";
+import { addDays, toDay } from "./dates";
 import type { ReportInput } from "./input";
 import type { ReportModel } from "./model";
 
@@ -17,8 +17,11 @@ export class RegenerationConflict extends Error {}
 
 export function regenerate(source: ReportInput, saved: ReportModel, mode: RegenerationMode, reason: string) {
   const { week, baseline, projectId } = source;
+  // 같은 월요일의 월~일 확정본만 예전 기준을 허용한다. 시작 주가 바뀌면 계속 거부한다.
+  const sunday = addDays(source.weekStart, 6);
+  const weekEnd = saved.meta.weekRange.value === source.weekStart + " ~ " + sunday ? sunday : source.weekEnd;
   if (saved.meta.projectId !== projectId || saved.meta.week.value !== week ||
-      saved.meta.weekRange.value !== `${source.weekStart} ~ ${source.weekEnd}`) {
+      saved.meta.weekRange.value !== `${source.weekStart} ~ ${weekEnd}`) {
     throw new RegenerationConflict("확정 당시와 보고 기간이 다릅니다. 프로젝트 시작일을 확인해 주세요.");
   }
   const current = snapshotFromWbs(source.wbs);
@@ -34,7 +37,7 @@ export function regenerate(source: ReportInput, saved: ReportModel, mode: Regene
   const keep = mode === "schedule";
   const chart = saved.slide1.chart;
   const input: ReportInput = {
-    ...source, asOf: saved.meta.asOf, baseline: next ?? baseline,
+    ...source, weekEnd, asOf: saved.meta.asOf, baseline: next ?? baseline,
     planChanges: change ? [...source.planChanges, change] : source.planChanges,
     wbs: source.wbs.map(w => ({ ...w, progress: keep ? previous.get(w.id) ?? w.progress : w.progress })),
     weekActuals: chart.weeks.flatMap((n, i) => {

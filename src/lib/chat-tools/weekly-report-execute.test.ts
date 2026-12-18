@@ -23,7 +23,7 @@ vi.mock("@/app/api/weekly-reports/[id]/items/[itemId]/route", () => ({ PATCH: ro
 import { executeWeeklyAction } from "./weekly-report-execute";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
-const week = { year: 2026, weekNumber: 6, weekStart: "2026-11-09T00:00:00.000Z", weekEnd: "2026-11-15T14:59:59.999Z" };
+const week = { year: 2026, weekNumber: 6, weekStart: "2026-11-08T15:00:00.000Z", weekEnd: "2026-11-13T14:59:59.999Z" };
 
 beforeEach(() => {
   for (const f of Object.values(routes)) f.mockReset();

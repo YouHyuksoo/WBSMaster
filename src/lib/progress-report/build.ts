@@ -11,7 +11,7 @@
 
 import { areaSummary, planPct, verdict, weeklyPlanSeries, weighted } from "./calc";
 import { addDays, dayDiff } from "./dates";
-import { c, firstMonday, isoWeek, leavesUnder, milestoneWbs } from "./util";
+import { c, isoWeek, leavesUnder, milestoneWbs } from "./util";
 import { snapshotFromWbs } from "./baseline";
 import { buildRecords } from "./build-records";
 import type { ReportInput } from "./input";
@@ -96,9 +96,8 @@ export function buildReport(input: ReportInput): ReportModel {
   }).sort((a, b) => tops.findIndex((x) => x.name === a.area.value) - tops.findIndex((x) => x.name === b.area.value) || String(a.code.value).localeCompare(String(b.code.value), undefined, { numeric: true }));
 
   // 주차별 누계 (현재 주 + 3)
-  const fm = input.projectStart ? firstMonday(input.projectStart) : null;
-  const weeks = fm ? Array.from({ length: Math.max(1, input.week + 3) }, (_, i) => i + 1) : [];
-  const weekEnds = weeks.map((w) => addDays(fm!, w * 7 - 1));
+  const weeks = input.projectStart ? Array.from({ length: Math.max(1, input.week + 3) }, (_, i) => i + 1) : [];
+  const weekEnds = weeks.map((w) => addDays(input.weekEnd, (w - input.week) * 7));
   const l1Plan = plan.filter((p) => p.level === 1);
   const planSeries = weeklyPlanSeries(l1Plan, weekEnds);
   const act = new Map(input.weekActuals.map((a) => [a.week, a.value]));

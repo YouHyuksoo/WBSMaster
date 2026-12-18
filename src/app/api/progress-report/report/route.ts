@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
     const bounds = await weekBounds(projectId);
     const currentWeek = bounds.current === null ? null : Math.max(1, bounds.current);
     const confirmedWeeks = await prisma.progressReportSnapshot.findMany({ where: { projectId }, select: { weekNumber: true }, orderBy: { weekNumber: "asc" } });
-    // 보고는 월요일에 하고 실적은 그 전 일요일까지다 → 주차를 안 주면 실적이 다 쌓인 지난 주차를 보여 준다
+    // 보고는 월요일에 하고 실적은 그 전 금요일까지다 → 주차를 안 주면 실적이 다 쌓인 지난 주차를 보여 준다
     const reportWeek = currentWeek === null ? null : Math.max(1, currentWeek - 1);
     // 고객사는 주차를 안 주면 가장 최근 확정본을 본다
     const fallback = role === "CUSTOMER" ? confirmedWeeks.at(-1)?.weekNumber ?? reportWeek : reportWeek;
