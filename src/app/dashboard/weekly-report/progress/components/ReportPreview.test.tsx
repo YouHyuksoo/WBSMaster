@@ -21,6 +21,17 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 import { ReportPreview } from "./ReportPreview";
 
 describe("ReportPreview", () => {
+  it("전주 실적에 미보고 계획과 진행중을 함께 표시한다", () => {
+    const model = buildReport(inputWeek7({
+      previousPlans: [{ id: "p", title: "제출 전 계획", code: "", linkedWbsId: null, ownerName: "담당" }],
+      weeklyItems: [{ id: "r", title: "작업 중", type: "PREVIOUS_RESULT", resultState: "IN_PROGRESS",
+        progress: 60, isAdditional: false, linkedWbsId: null, ownerName: "담당", effortDays: null, remarks: null, targetDate: null }],
+    }));
+    render(<ReportPreview model={model} showSources={false} />);
+    expect(screen.getByText("제출 전 계획").closest("tr")?.textContent).toContain("확인 필요");
+    expect(screen.getByText("작업 중").closest("tr")?.textContent).toContain("진행중");
+  });
+
   it("슬라이드 4장, 제목, 보고 주차 강조", () => {
     const { container } = render(<ReportPreview model={buildReport(inputWeek7())} showSources={false} />);
     expect(screen.getAllByTestId("report-slide")).toHaveLength(4);

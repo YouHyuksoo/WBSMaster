@@ -60,8 +60,16 @@ export function reportPeriod(projectStart: Date | null, year: number, week: numb
   return { weekStart: start, weekEnd: end };
 }
 
-/** 저장된 보고서의 시작 주를 유지하고 과거 일요일 종료 자료도 월~금으로 조회한다. */
+/** 예전 일요일 오후 시작과 월요일 시작 모두 주중을 기준으로 월~금으로 조회한다. */
 export function withReportDates<T extends { weekStart: Date; weekEnd: Date }>(report: T) {
-  const { start, end } = getProjectWeekDateRange(report.weekStart, 1);
+  const { start, end } = dateRange(addDays(toDay(report.weekStart), 3), 1);
   return { ...report, weekStart: start, weekEnd: end };
+}
+
+/** 이전 자료에는 일요일 시작도 있어 프로젝트에서는 주차 번호로 이월한다. */
+export function previousReportWeek(start: Date | null, year: number, weekNumber: number) {
+  if (start) return weekNumber > 1 ? { weekNumber: weekNumber - 1 } : null;
+  const { weekStart } = reportPeriod(null, year, weekNumber);
+  const info = isoWeek(addDays(toDay(weekStart), -7));
+  return { year: info.year, weekNumber: info.week };
 }

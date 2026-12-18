@@ -7,9 +7,10 @@
  * 1. **WORK_CATEGORIES**: 업무 카테고리 목록
  * 2. **REPORT_STATUS**: 보고서 상태
  * 3. **getProjectWeekInfo**: 프로젝트 주차와 월~금 보고 기간
- * 4. **getResultState**: 전주 실적 상태 (진행중 · 완료, 미착수 없음)
+ * 4. **getResultState**: 전주 실적 상태와 미입력 구분
  */
 
+import { STATE_LABELS, type DisplayState } from "@/lib/weekly-result";
 import { getProjectWeekInfo } from "@/lib/report-calendar";
 import { toDay } from "@/lib/progress-report/dates";
 import type { WorkCategory, ReportStatus } from "@/lib/api";
@@ -34,24 +35,17 @@ export const REPORT_STATUS_MAP: Record<ReportStatus, { label: string; color: str
   SUBMITTED: { label: "제출 완료", color: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400" },
 };
 
-/** 전주 실적의 상태. 실적에 올린 업무는 이미 시작한 것이므로 "미착수"가 없다 (진행률 0 은 미입력으로 본다) */
-export type ResultState = "IN_PROGRESS" | "COMPLETED";
+export { getResultState, formatResultState, RESULT_STATES, type ResultState } from "@/lib/weekly-result";
 
-export const RESULT_STATE_MAP: Record<ResultState, { label: string; icon: string; color: string }> = {
-  IN_PROGRESS: { label: "진행중", icon: "autorenew", color: "bg-blue-500/10 text-blue-600 dark:text-blue-400" },
-  COMPLETED: { label: "완료", icon: "check_circle", color: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" },
+export const RESULT_STATE_MAP: Record<DisplayState, { label: string; icon: string; color: string }> = {
+  IN_PROGRESS: { label: STATE_LABELS.IN_PROGRESS, icon: "autorenew", color: "bg-blue-500/10 text-blue-600 dark:text-blue-400" },
+  ADVANCED: { label: STATE_LABELS.ADVANCED, icon: "trending_up", color: "bg-cyan-500/10 text-cyan-700 dark:text-cyan-400" },
+  HOLD: { label: STATE_LABELS.HOLD, icon: "pause_circle", color: "bg-amber-500/10 text-amber-700 dark:text-amber-400" },
+  POSTPONED: { label: STATE_LABELS.POSTPONED, icon: "event_repeat", color: "bg-orange-500/10 text-orange-700 dark:text-orange-400" },
+  DELAYED: { label: STATE_LABELS.DELAYED, icon: "warning", color: "bg-red-500/10 text-red-700 dark:text-red-400" },
+  COMPLETED: { label: STATE_LABELS.COMPLETED, icon: "check_circle", color: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" },
+  UNREPORTED: { label: STATE_LABELS.UNREPORTED, icon: "help", color: "bg-slate-500/10 text-slate-600 dark:text-slate-400" },
 };
-
-export function getResultState(item: { isCompleted: boolean; progress: number }): ResultState {
-  return item.isCompleted || item.progress >= 100 ? "COMPLETED" : "IN_PROGRESS";
-}
-
-/** "완료" · "진행중 60%" · "진행중" (진행률 미입력) */
-export function formatResultState(item: { isCompleted: boolean; progress: number }): string {
-  const state = getResultState(item);
-  const { label } = RESULT_STATE_MAP[state];
-  return state === "IN_PROGRESS" && item.progress > 0 ? `${label} ${item.progress}%` : label;
-}
 
 /** 카테고리 값으로 정보 찾기 */
 export function getCategoryInfo(value: WorkCategory) {

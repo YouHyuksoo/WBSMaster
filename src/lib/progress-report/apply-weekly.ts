@@ -23,11 +23,13 @@ async function apply(tx: Db, reportId: string, userId: string, now: Date): Promi
   if (!report) return { updated: 0 };
   const items = await tx.weeklyReportItem.findMany({
     where: { reportId, type: "PREVIOUS_RESULT", linkedWbsId: { not: null } },
-    select: { linkedWbsId: true, progress: true },
+    select: { linkedWbsId: true, progress: true, resultState: true },
   });
   let updated = 0;
   const parents = new Set<string>();
   for (const it of items) {
+    // 이월 기본값 또는 상태만 선택한 행의 미입력 0으로 기존 누적 진척을 지우지 않는다.
+    if (it.resultState === "UNREPORTED" || (it.resultState && it.progress === 0)) continue;
     const wbs = await tx.wbsItem.findFirst({ where: { id: it.linkedWbsId!, projectId: report.projectId }, select: { id: true, progress: true, actualStartDate: true, parentId: true } });
     if (!wbs) continue;
     const progress = Math.max(0, Math.min(100, Math.round(it.progress)));

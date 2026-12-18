@@ -58,7 +58,7 @@ export default function SummaryDetailPage({ params }: PageProps) {
           content: result.title + (result.description ? ` - ${result.description}` : ""),
           assignee: member.memberName,
           schedule: "-", // 추진실적은 일정 없음
-          status: mapProgressToStatus(result.isCompleted, result.progress),
+          status: mapProgressToStatus(result.isCompleted, result.progress, result.resultState),
           progress: result.progress,
         });
       });

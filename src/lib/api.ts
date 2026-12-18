@@ -767,6 +767,8 @@ export type ReportItemType = "PREVIOUS_RESULT" | "NEXT_PLAN";
 
 /** 주간보고 항목 타입 */
 export interface WeeklyReportItem {
+  sourcePlanId?: string | null;
+  resultState?: string | null;
   id: string;
   type: ReportItemType;
   category: WorkCategory;
@@ -824,6 +826,7 @@ export interface WeeklyReport {
     name: string;
   };
   items?: WeeklyReportItem[];
+  unreportedPlans?: WeeklyReportItem[];
 }
 
 /** 자동 로드 데이터 타입 (전주계획 + 완료된 Task) */
@@ -846,6 +849,7 @@ export interface MemberSummaryData {
     category: string;
     title: string;
     description?: string;
+    resultState?: string | null;
     isCompleted: boolean;
     progress: number;
   }[];
@@ -1841,6 +1845,8 @@ export const api = {
       targetDate?: string;
       remarks?: string;
       isAdditional?: boolean;
+      sourcePlanId?: string;
+      resultState?: string | null;
       isCompleted?: boolean;
       progress?: number;
       linkedTaskId?: string;

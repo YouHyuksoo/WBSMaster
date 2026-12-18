@@ -17,6 +17,10 @@ describe("runChecks", () => {
   it("시안 입력은 확정 막음이 없다", () => {
     expect(blocks(runChecks(inputWeek7()))).toEqual([]);
   });
+  it("주간보고 미제출 여부로 경고를 만들지 않는다", () => {
+    const input = { ...inputWeek7(), members: [{ userId: "a", name: "담당자", submitted: false }] };
+    expect(runChecks(input).filter(check => check.field === "thisWeek")).toEqual([]);
+  });
   it("제목 없음 → BLOCK title", () => {
     const base = inputWeek7();
     const cs = runChecks({ ...base, setting: { ...base.setting!, title: " " } });

@@ -1,13 +1,13 @@
 /**
  * @file src/app/dashboard/weekly-report/result-state.test.tsx
- * @description 주간보고 전주 실적의 상태가 진행중 · 완료 둘뿐이고 "미착수"가 나오지 않는지 검사합니다.
+ * @description 주간보고 전주 실적의 상태가 선택한 대로 유지되고 "미착수"가 나오지 않는지 검사합니다.
  * 초보자 가이드:
  * - 회귀: 진행률을 적지 않은 실적(0%)이 취합 보고서에서 "미착수"로, AI 분석에서 "0%"로 나왔다
  * - 실적에 올린 업무는 이미 시작한 것이다. 차주 계획은 "예정"이다
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { WeeklyReportItem } from "@/lib/api";
 import { formatResultState, getResultState } from "./constants";
@@ -20,8 +20,8 @@ const item = (progress: number, isCompleted = false) =>
 
 describe("주간보고 실적 상태", () => {
   it("진행률 0 도 진행중이고, 100% 이거나 완료 표시면 완료다", () => {
-    expect([item(0), item(60), item(100), item(0, true)].map(getResultState)).toEqual(["IN_PROGRESS", "IN_PROGRESS", "COMPLETED", "COMPLETED"]);
-    expect([item(0), item(60), item(100)].map(formatResultState)).toEqual(["진행중", "진행중 60%", "완료"]);
+    expect([item(0), item(60), item(100), item(0, true)].map(getResultState)).toEqual(["IN_PROGRESS", "ADVANCED", "COMPLETED", "COMPLETED"]);
+    expect([item(0), item(60), item(100)].map(formatResultState)).toEqual(["진행중", "진척 60%", "완료"]);
   });
 
   it("취합 보고서에 미착수 상태가 없다 (계획은 예정)", () => {
@@ -44,12 +44,20 @@ describe("주간보고 실적 상태", () => {
     expect(props.onEdit).not.toHaveBeenCalled();
   });
 
-  it("입력 창: 상태는 진행중 · 완료 둘뿐이고 진행률과 함께 움직인다", () => {
+  it.each([["진행중", "IN_PROGRESS"], ["진척", "ADVANCED"], ["연기", "POSTPONED"], ["지연", "DELAYED"], ["보류", "HOLD"]])("%s 선택 시 기존 진척률을 유지", async (name, resultState) => {
     const onSave = vi.fn();
     render(<ItemModal isOpen item={item(60)} onClose={vi.fn()} onSave={onSave} />);
-    expect(screen.getAllByRole("radio")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("radio", { name }));
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "수정" })); });
+    expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ resultState, progress: 60 }));
+  });
+
+  it("입력 창: 상태는 선택한 대로 유지되고 진행률과 함께 움직인다", async () => {
+    const onSave = vi.fn();
+    render(<ItemModal isOpen item={item(60)} onClose={vi.fn()} onSave={onSave} />);
+    expect(screen.getAllByRole("radio")).toHaveLength(6);
     fireEvent.click(screen.getByRole("radio", { name: "완료" }));
-    fireEvent.click(screen.getByRole("button", { name: "수정" }));
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "수정" })); });
     expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ isCompleted: true, progress: 100 }));
   });
 

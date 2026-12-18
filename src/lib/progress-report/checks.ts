@@ -52,8 +52,6 @@ export function runChecks(input: ReportInput): Check[] {
   if (noArea.length) add("WARN", "wbsArea", `영역이 없는 단기 프로젝트 작업 ${noArea.length}개(${listOf(noArea.map((w) => w.code))})는 "미분류"로 나갑니다.`);
   const noDate = input.sprints.flatMap((sp) => sp.stages.filter((st) => st.name.trim() && (!st.start || !st.end)));
   if (noDate.length) add("WARN", "sprint", `시작 · 종료일이 없는 단기 프로젝트 단계 ${noDate.length}개(${listOf(noDate.map((st) => st.name.trim()))})는 간트 단계 띠에서 빠집니다.`);
-  const missing = input.members.filter((m) => !m.submitted);
-  if (missing.length) add("WARN", "thisWeek", `${input.week}주차 주간 업무보고 미제출: ${listOf(missing.map((m) => m.name))}`);
   const noEffort = input.weeklyItems.filter((w) => w.type === "PREVIOUS_RESULT" && w.isAdditional && w.effortDays == null);
   if (noEffort.length) add("WARN", "unplanned", `공수가 없는 계획에 없던 작업 ${noEffort.length}건은 공수 "-" 로 나갑니다.`);
   const have = new Set(input.weekActuals.map((a) => a.week));

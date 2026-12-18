@@ -29,7 +29,7 @@ export const REPORT_FIELDS = {
   "disc.base": { label: "협의 기본 정보", source: "협의요청관리", href: withId("/dashboard/discussion-items") },
   "disc.ext": { label: "협의 영역 · 이유 · 참여 · 회의록", source: "협의요청관리 (진행보고 칸)", href: withId("/dashboard/discussion-items") },
   planChange: { label: "계획 변경", source: "계획 변경 기록", href: settings("baseline") },
-  thisWeek: { label: "전주 실적", source: "주간 업무보고 전주 실적 (WBS 연결)", href: () => "/dashboard/weekly-report?tab=report" },
+  thisWeek: { label: "전주 실적", source: "직전 주 계획과 제출한 주간 업무보고 실적", href: () => "/dashboard/weekly-report?tab=report" },
   unplanned: { label: "계획에 없던 작업", source: "주간 업무보고 추가 업무 (비고 · 공수)", href: () => "/dashboard/weekly-report?tab=report" },
   nextPlan: { label: "금주 계획", source: "주간 업무보고 차주 계획, 없으면 WBS", href: () => "/dashboard/weekly-report?tab=report" },
 } as const satisfies Record<string, { label: string; source: string; href: Href }>;

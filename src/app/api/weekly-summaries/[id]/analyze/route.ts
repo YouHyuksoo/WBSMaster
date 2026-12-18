@@ -28,6 +28,7 @@ interface MemberSummary {
     category: string;
     title: string;
     description?: string;
+    resultState?: string | null;
     isCompleted: boolean;
     progress: number;
   }[];

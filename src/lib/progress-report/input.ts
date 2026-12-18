@@ -67,7 +67,20 @@ export interface DiscussionIn {
   meetingMinuteCode: string | null;
 }
 
+export interface PreviousPlan {
+  id: string;
+  title: string;
+  code: string;
+  linkedWbsId: string | null;
+  ownerName: string | null;
+  ownerId?: string | null;
+}
+
 export interface WeeklyItemIn {
+  resultState?: string | null;
+  sourcePlanId?: string | null;
+  isCompleted?: boolean;
+  ownerId?: string;
   id: string;
   type: "PREVIOUS_RESULT" | "NEXT_PLAN";
   title: string;
@@ -104,6 +117,6 @@ export interface ReportInput {
   discussions: DiscussionIn[];
   planChanges: { version: number; reason: string | null; decidedAt: Day | null; meetingMinuteCode: string | null; diff: PlanDiff[] }[];
   weekActuals: { week: number; value: number; source: "snapshot" | "manual" }[];
+  previousPlans?: PreviousPlan[];
   weeklyItems: WeeklyItemIn[];
-  members: { userId: string; name: string; submitted: boolean }[];
 }

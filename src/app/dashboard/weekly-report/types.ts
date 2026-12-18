@@ -50,6 +50,7 @@ export interface ItemFormData {
   targetDate: string;
   remarks: string;
   isAdditional: boolean;
+  resultState?: string | null;
   isCompleted: boolean;
   progress: number;
   /** 연결된 WBS 작업 id */

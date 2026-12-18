@@ -102,7 +102,7 @@ export interface ReportModel {
   slide3: { issues: IssueRow[]; summary: Cell<string> };
   slide4: { discussions: DiscussionRow[]; planChanges: { key: string; date: Cell<Day>; content: Cell<string>; reason: Cell<string>; meeting: Cell<string> }[] };
   slide5: {
-    thisWeek: { key: string; code: Cell<string>; title: Cell<string>; progress: Cell<number>; owner: Cell<string> }[];
+    thisWeek: { key: string; code: Cell<string>; title: Cell<string>; status?: Cell<string>; progress: Cell<number>; owner: Cell<string> }[];
     unplanned: { key: string; title: Cell<string>; reason: Cell<string>; effort: Cell<number> }[];
     unplannedTotal: Cell<number>;
     nextPlan: { key: string; code: Cell<string>; title: Cell<string>; due: Cell<Day> }[];

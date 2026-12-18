@@ -13,6 +13,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { WorkCategory, ReportItemType } from "@prisma/client";
 import { requireAuth, assertProjectAccess } from "@/lib/auth";
+import { resultUpdate } from "@/lib/weekly-result";
 import { parseEffortDays } from "@/lib/progress-report/effort";
 import { allWbsInProject } from "@/lib/progress-report/http";
 
@@ -71,6 +72,10 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       );
     }
 
+    if (existingItem.sourcePlanId && (body.isAdditional || (body.type && body.type !== "PREVIOUS_RESULT"))) {
+      return NextResponse.json({ error: "전주에서 이월한 항목은 계획 실적으로 유지하세요." }, { status: 400 });
+    }
+
     // 업데이트 데이터 구성
     const updateData: {
       type?: ReportItemType;
@@ -80,6 +85,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       targetDate?: Date | null;
       remarks?: string | null;
       isAdditional?: boolean;
+      resultState?: string | null;
       isCompleted?: boolean;
       progress?: number;
       linkedTaskId?: string | null;
@@ -109,11 +115,16 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     if (body.isAdditional !== undefined) {
       updateData.isAdditional = body.isAdditional;
     }
-    if (body.isCompleted !== undefined) {
-      updateData.isCompleted = body.isCompleted;
-    }
-    if (body.progress !== undefined) {
-      updateData.progress = body.progress;
+    if ((body.type ?? existingItem.type) === "PREVIOUS_RESULT") {
+      if (body.resultState !== undefined || body.isCompleted !== undefined || body.progress !== undefined) {
+        const result = resultUpdate(body, existingItem);
+        if (!result) return NextResponse.json({ error: "실적 상태와 진행률을 확인하세요." }, { status: 400 });
+        Object.assign(updateData, result);
+      }
+    } else {
+      updateData.resultState = null;
+      if (body.isCompleted !== undefined) updateData.isCompleted = body.isCompleted;
+      if (body.progress !== undefined) updateData.progress = body.progress;
     }
     if (body.linkedTaskId !== undefined) {
       updateData.linkedTaskId = body.linkedTaskId || null;

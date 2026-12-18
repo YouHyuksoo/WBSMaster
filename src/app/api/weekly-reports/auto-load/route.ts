@@ -20,14 +20,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, assertProjectAccess } from "@/lib/auth";
-import { isoWeek } from "@/lib/progress-report/util";
-import { reportPeriod } from "@/lib/report-calendar";
-import { addDays, toDay } from "@/lib/progress-report/dates";
-
-function previousCalendarWeek(start: Date) {
-  const { year, week } = isoWeek(addDays(toDay(start), -7));
-  return { year, weekNumber: week };
-}
+import { previousReportWeek, reportPeriod } from "@/lib/report-calendar";
 
 /**
  * 자동 로드 데이터 조회
@@ -62,12 +55,9 @@ export async function GET(request: NextRequest) {
     const project = await prisma.project.findUnique({ where: { id: projectId }, select: { startDate: true } });
     if (!project) return NextResponse.json({ error: "프로젝트를 찾을 수 없습니다." }, { status: 404 });
     const { weekStart, weekEnd } = reportPeriod(project.startDate, year, weekNumber);
-    const previous = project.startDate
-      ? { weekNumber: weekNumber - 1 }
-      : previousCalendarWeek(weekStart);
+    const previous = previousReportWeek(project.startDate, year, weekNumber);
 
-    // 프로젝트 주차는 연도가 바뀌어도 이어진다. 프로젝트 1주차에는 이전 보고서가 없다.
-    const previousReport = project.startDate && weekNumber === 1 ? null : await prisma.weeklyReport.findFirst({
+    const previousReport = !previous ? null : await prisma.weeklyReport.findFirst({
       where: {
         projectId,
         userId: currentUserId,

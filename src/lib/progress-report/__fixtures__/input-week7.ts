@@ -58,6 +58,6 @@ export function inputWeek7(over: Partial<ReportInput> = {}): ReportInput {
     }],
     discussions: [{ id: "d1", code: "DIS-001", title: "시연 범위", status: "DISCUSSING", options: ["2라인", "1라인"], decision: null, reportDate: "2026-12-08", dueDate: "2026-12-12", resolvedDate: null, areaId: "bp", reason: "범위 확정 필요", participants: "고객사 · 지성", meetingMinuteCode: null }],
     planChanges: [], weekActuals: [1, 2, 3, 4, 5, 6].map((w, k) => ({ week: w, value: [0, 3.5, 8.6, 14.8, 20.9, 27.1][k], source: "manual" as const })),
-    weeklyItems: [], members: [], ...over,
+    weeklyItems: [], ...over,
   };
 }

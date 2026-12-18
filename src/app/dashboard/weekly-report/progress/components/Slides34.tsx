@@ -20,17 +20,18 @@ import { fmtMd, fmtPct, Slide, Sub, V } from "./slide-kit";
 export function Slide3({ model }: { model: ReportModel }) {
   const { thisWeek, unplanned, unplannedTotal, nextPlan, nextPlanSource } = model.slide5;
   const rd = reportDates(model.meta.weekRange.value);
+  const showState = thisWeek.some(row => row.status);
   return (
     <Slide model={model} title="전주 실적 · 금주 계획" page={3}>
       <div className="row2" style={{ marginTop: 0 }}>
         <div>
           <Sub note={rd && `(${rd.resultRange})`}>전주 실적</Sub>
           <table className="bt">
-            <thead><tr><th style={{ width: 60 }}>WBS</th><th>진행 내용</th><th style={{ width: 60 }}>진척</th><th style={{ width: 80 }}>담당</th></tr></thead>
+            <thead><tr><th style={{ width: 60 }}>WBS</th><th>진행 내용</th>{showState && <th style={{ width: 76 }}>상태</th>}<th style={{ width: 60 }}>진척률</th><th style={{ width: 80 }}>담당</th></tr></thead>
             <tbody>
-              {thisWeek.length === 0 && <tr><td colSpan={4} className="l"><V c={{ value: null, field: "thisWeek" }} /> 제출된 주간보고가 없습니다.</td></tr>}
+              {thisWeek.length === 0 && <tr><td colSpan={4} className="l"><V c={{ value: null, field: "thisWeek" }} /></td></tr>}
               {thisWeek.map((t) => (
-                <tr key={t.key}><td><V c={t.code} /></td><td className="l"><V c={t.title} /></td><td><V c={t.progress} f={fmtPct} /></td><td><V c={t.owner} /></td></tr>
+                <tr key={t.key}><td><V c={t.code} /></td><td className="l"><V c={t.title} /></td>{showState && <td>{t.status ? <V c={t.status} /> : "—"}</td>}<td><V c={t.progress} f={fmtPct} /></td><td><V c={t.owner} /></td></tr>
               ))}
             </tbody>
           </table>
@@ -49,7 +50,7 @@ export function Slide3({ model }: { model: ReportModel }) {
           </div>
         </div>
         <div>
-          <Sub note={[rd && `(${rd.planRange})`, nextPlanSource === "wbs" && "(주간 업무보고에 계획이 없어 WBS 일정으로 채움)"].filter(Boolean).join(" ") || undefined}>금주 계획</Sub>
+          <Sub note={[rd && `(${rd.planRange})`, nextPlanSource === "wbs" && "(WBS 일정 기준)"].filter(Boolean).join(" ") || undefined}>금주 계획</Sub>
           <table className="bt">
             <thead><tr><th style={{ width: 60 }}>WBS</th><th>계획 내용</th><th style={{ width: 80 }}>종료 예정</th></tr></thead>
             <tbody>

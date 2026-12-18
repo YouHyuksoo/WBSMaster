@@ -10,7 +10,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({
-  items: {} as Record<string, { linkedWbsId: string; progress: number }[]>,
+  items: {} as Record<string, { linkedWbsId: string; progress: number; resultState?: string }[]>,
   wbs: {} as Record<string, { id: string; projectId: string; parentId: string | null; progress: number; actualStartDate: Date | null; actualEndDate?: Date | null }>,
   parents: [] as string[],
   logs: [] as { wbsId: string; userId: string; beforeProgress: number; afterProgress: number }[],
@@ -42,6 +42,12 @@ describe("applyWeeklyReportToWbs", () => {
     db.parents = [];
     db.logs = [];
     db.items = { rA: [{ linkedWbsId: "w1", progress: 60 }], rB: [{ linkedWbsId: "w1", progress: 70 }], rDone: [{ linkedWbsId: "w1", progress: 100 }], rSame: [{ linkedWbsId: "w1", progress: 50 }], rOther: [{ linkedWbsId: "other", progress: 90 }] };
+  });
+  it("이월된 확인 필요와 진척률 미입력 보류가 기존 누적 실적을 덮지 않는다", async () => {
+    db.items.pending = ["UNREPORTED", "HOLD"].map(resultState => ({ linkedWbsId: "w1", progress: 0, resultState }));
+    expect(await applyWeeklyReportToWbs("pending", "uA")).toEqual({ updated: 0 });
+    expect(db.wbs.w1.progress).toBe(50);
+    expect(db.logs).toHaveLength(0);
   });
   it("진척 반영 + 기록 + 실제 시작일", async () => {
     const now = new Date("2026-12-11T09:00:00Z");

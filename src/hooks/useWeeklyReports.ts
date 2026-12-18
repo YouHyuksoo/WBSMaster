@@ -180,6 +180,8 @@ export function useCreateReportItem() {
         targetDate?: string;
         remarks?: string;
         isAdditional?: boolean;
+        sourcePlanId?: string;
+        resultState?: string | null;
         isCompleted?: boolean;
         progress?: number;
         linkedTaskId?: string;
@@ -267,6 +269,8 @@ export function useBulkCreateReportItems() {
         targetDate?: string;
         remarks?: string;
         isAdditional?: boolean;
+        sourcePlanId?: string;
+        resultState?: string | null;
         isCompleted?: boolean;
         progress?: number;
         linkedTaskId?: string;

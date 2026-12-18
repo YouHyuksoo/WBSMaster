@@ -18,6 +18,7 @@ export { projectWeekOf } from "@/lib/report-calendar";
 import type { Phase } from "./defaults";
 import type { PlanDiff } from "./baseline";
 import type { ReportInput, Solution } from "./input";
+import type { ReportModel } from "./model";
 import type { BaselineItem } from "./types";
 import { parseSolutions } from "./solutions";
 
@@ -30,7 +31,7 @@ export async function collectReportInput(projectId: string, week: number, asOfIn
   const { weekStart, weekEnd } = projectStart ? reportWeekDays(projectStart, week) : reportWeekDays(today);
   const asOf = asOfIn ?? (today >= weekStart && today <= weekEnd ? today : weekEnd);
 
-  const [setting, baseline, wbs, sprints, areas, wbsAreas, issues, discussions, baselines, snaps, manuals, reports, members] = await Promise.all([
+  const [setting, baseline, wbs, sprints, areas, wbsAreas, issues, discussions, baselines, snaps, manuals, reports, previous] = await Promise.all([
     db.progressReportSetting.findUnique({ where: { projectId } }),
     db.progressBaseline.findFirst({ where: { projectId }, orderBy: { version: "desc" } }),
     db.wbsItem.findMany({ where: { projectId }, select: { id: true, code: true, name: true, level: true, parentId: true, startDate: true, endDate: true, weight: true, progress: true } }),
@@ -43,7 +44,11 @@ export async function collectReportInput(projectId: string, week: number, asOfIn
     db.progressReportSnapshot.findMany({ where: { projectId, weekNumber: { lt: week } }, select: { weekNumber: true, model: true } }),
     db.progressManualActual.findMany({ where: { projectId } }),
     db.weeklyReport.findMany({ where: { projectId, weekNumber: week, status: "SUBMITTED" }, include: { items: true, user: { select: { name: true } } } }),
-    db.teamMember.findMany({ where: { projectId }, include: { user: { select: { id: true, name: true, email: true, affiliation: true } } } }),
+    week > 1 ? db.weeklyReport.findMany({
+      where: { projectId, weekNumber: week - 1, status: "SUBMITTED" },
+      select: { userId: true, user: { select: { name: true } },
+        items: { where: { type: "NEXT_PLAN" }, orderBy: { order: "asc" }, select: { id: true, title: true, linkedWbsId: true } } },
+    }) : [],
   ]);
 
   const minuteIds = [...new Set([...discussions.map((d) => d.meetingMinuteId), ...baselines.map((b) => b.meetingMinuteId)].filter(Boolean) as string[])];
@@ -58,7 +63,18 @@ export async function collectReportInput(projectId: string, week: number, asOfIn
   for (const s of snaps) { const v = actualFromSnap(s.model); if (v !== null) weekActuals.push({ week: s.weekNumber, value: v, source: "snapshot" }); }
   for (const m of manuals) if (m.weekNumber < week && !weekActuals.some((a) => a.week === m.weekNumber)) weekActuals.push({ week: m.weekNumber, value: m.cumulativeActual, source: "manual" });
 
-  const submitted = new Set(reports.map((r) => r.userId));
+  // 확정한 계획을 기준으로 삼고, 확정본이 없는 주에는 제출한 차주 계획을 쓴다.
+  const prior = (snaps.find(s => s.weekNumber === week - 1)?.model as unknown as ReportModel | undefined)?.slide5;
+  const plans = previous.flatMap(r => r.items.map(item => ({
+    ...item, code: "", ownerId: r.userId, ownerName: r.user.name,
+  })));
+  const byId = new Map(plans.map(p => [p.id, p]));
+  const previousPlans = prior?.nextPlan?.map(row => {
+    const item = byId.get(row.key);
+    return { id: row.key, title: row.title.value ?? item?.title ?? "", code: row.code.value ?? "",
+      ownerId: item?.ownerId, ownerName: item?.ownerName ?? null,
+      linkedWbsId: prior.nextPlanSource === "wbs" ? row.key : item?.linkedWbsId ?? null };
+  }) ?? plans;
   return {
     projectId, projectStart, projectEnd: toDayOrNull(project?.endDate), asOf, week, weekStart, weekEnd,
     setting: setting && {
@@ -82,12 +98,11 @@ export async function collectReportInput(projectId: string, week: number, asOfIn
       areaId: d.areaId, reason: d.reason, participants: d.participants, meetingMinuteCode: minuteCode(d.meetingMinuteId),
     })),
     planChanges: baselines.map((b) => ({ version: b.version, reason: b.reason, decidedAt: toDayOrNull(b.decidedAt), meetingMinuteCode: minuteCode(b.meetingMinuteId), diff: (b.diff as unknown as PlanDiff[] | null) ?? [] })),
-    weekActuals,
+    weekActuals, previousPlans,
     weeklyItems: reports.flatMap((r) => r.items.map((it) => ({
+      resultState: it.resultState, sourcePlanId: it.sourcePlanId, ownerId: r.userId, isCompleted: it.isCompleted,
       id: it.id, type: it.type, title: it.title, progress: it.progress, isAdditional: it.isAdditional, linkedWbsId: it.linkedWbsId,
       effortDays: it.effortDays, remarks: it.remarks, targetDate: toDayOrNull(it.targetDate), ownerName: r.user?.name ?? null,
     }))),
-    members: members.filter((m) => m.user.affiliation !== "CLIENT" && m.user.affiliation !== "HAENGSUNG")
-      .map((m) => ({ userId: m.user.id, name: m.user.name ?? m.user.email, submitted: submitted.has(m.user.id) })),
   };
 }

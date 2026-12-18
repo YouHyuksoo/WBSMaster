@@ -18,6 +18,20 @@ import { renderPptx, reportFileName } from "./render";
 import { RECORDS_TITLE, WEEK_TITLE, lineCount, rowHeight } from "./slides-3-4";
 
 describe("renderPptx", () => {
+  it("전주 실적에 진행중과 진척을 구분하고 실적이 없는 계획도 출력한다", async () => {
+    const model = buildReport(inputWeek7({
+      previousPlans: [{ id: "p", title: "이월 계획", code: "", linkedWbsId: null, ownerName: "담당" }],
+      weeklyItems: ["IN_PROGRESS", "ADVANCED", "HOLD", "POSTPONED", "DELAYED", "COMPLETED"].map(resultState => ({
+        id: resultState, resultState, title: "실적 " + resultState, progress: 40, type: "PREVIOUS_RESULT",
+        ownerName: "담당", isAdditional: false, linkedWbsId: null, effortDays: null, remarks: null, targetDate: null,
+      })),
+    }));
+    const zip = await JSZip.loadAsync(await renderPptx(model, null));
+    const xml = await zip.file("ppt/slides/slide3.xml")!.async("string");
+    for (const label of ["상태", "이월 계획", "확인 필요", "진행중", "진척", "보류", "연기", "지연", "완료"]) {
+      expect(xml).toContain(">" + label + "</a:t>");
+    }
+  });
   it("슬라이드 4장 · 차트 · 브랜드 색 · 글꼴", async () => {
     const buf = await renderPptx(buildReport(inputWeek7()), null);
     const zip = await JSZip.loadAsync(buf);
@@ -44,6 +58,7 @@ describe("renderPptx", () => {
     const zip = await JSZip.loadAsync(await renderPptx(buildReport(inputWeek7()), null));
     const s3 = await zip.file("ppt/slides/slide3.xml")!.async("string");
     expect(s3).toContain(WEEK_TITLE);
+    expect(s3).not.toContain("제출된 주간보고");
     // 7주차(12/7 ~ 12/11) 보고서: 보고일 12/14(월), 실적은 금요일까지, 계획은 보고일이 든 주
     expect(s3).toContain("7주차 · 12/14(월) 보고");
     expect(s3).toContain("(12/7 ~ 12/11)");

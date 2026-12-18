@@ -39,6 +39,7 @@ import { WeekCarousel } from "./WeekCarousel";
 import { ReportItemRow } from "./ReportItemRow";
 import { ItemModal } from "./ItemModal";
 import { AiWriteModal } from "./AiWriteModal";
+import { pairPlans } from "@/lib/weekly-carry";
 import { toDay } from "@/lib/progress-report/dates";
 import { WeekInfo, ReportWithRelations } from "../types";
 import dynamic from "next/dynamic";
@@ -288,10 +289,12 @@ export function ReportDetailView({
 
   // 전주 계획 불러오기
   const handleLoadPreviousPlan = async () => {
-    if (!currentReportId || !autoLoadData?.previousPlanItems.length) return;
+    if (!currentReportId || !autoLoadItems.length) return;
 
     try {
-      const itemsToCreate = autoLoadData.previousPlanItems.map((item, index) => ({
+      const itemsToCreate = autoLoadItems.map((item, index) => ({
+        sourcePlanId: item.id,
+        resultState: "UNREPORTED",
         type: "PREVIOUS_RESULT" as ReportItemType,
         category: item.category as WorkCategory,
         title: item.title,
@@ -303,7 +306,7 @@ export function ReportDetailView({
         progress: 0,
         linkedTaskId: item.linkedTaskId || undefined,
         linkedWbsId: item.linkedWbsId || undefined,
-        order: index,
+        order: previousItems.length + index,
       }));
 
       await bulkCreateItems.mutateAsync({
@@ -365,6 +368,7 @@ export function ReportDetailView({
             targetDate: item.targetDate || undefined,
             remarks: item.remarks || undefined,
             isAdditional: item.isAdditional,
+            resultState: item.resultState,
             isCompleted: item.isCompleted,
             progress: item.progress,
             linkedTaskId: item.linkedTaskId || undefined,
@@ -383,6 +387,7 @@ export function ReportDetailView({
             targetDate: item.targetDate || undefined,
             remarks: item.remarks || undefined,
             isAdditional: item.isAdditional,
+            resultState: item.resultState,
             isCompleted: item.isCompleted,
             progress: item.progress,
             linkedTaskId: item.linkedTaskId || undefined,
@@ -430,6 +435,7 @@ export function ReportDetailView({
         reportId: currentReportId,
         itemId,
         data: {
+          resultState: completed ? "COMPLETED" : "IN_PROGRESS",
           isCompleted: completed,
           progress: completed ? 100 : 0,
         },
@@ -445,15 +451,22 @@ export function ReportDetailView({
     (item) => item.type === "PREVIOUS_RESULT"
   ) || [];
 
+  if (isSubmitted) {
+    for (const plan of currentReport.unreportedPlans ?? []) {
+      previousItems.push({ ...plan, type: "PREVIOUS_RESULT", resultState: "UNREPORTED", isAdditional: false, progress: 0, isCompleted: false });
+    }
+  }
+
   // 차주 계획 항목들
   const nextItems = currentReport?.items?.filter(
     (item) => item.type === "NEXT_PLAN"
   ) || [];
 
   // 자동 로드 데이터
-  const autoLoadItems = autoLoadData?.previousPlanItems || [];
-  // 보고서 로딩이 완료된 후에만 판단 (로딩 중 previousItems가 []인 것과 실제로 없는 것 구분)
-  const hasAutoLoadItems = !isReportLoading && autoLoadItems.length > 0 && previousItems.length === 0;
+  const autoLoadItems = pairPlans(autoLoadData?.previousPlanItems ?? [], previousItems.filter(item => !item.isAdditional))
+    .pairs.filter(pair => !pair.result).map(pair => pair.plan);
+  const hasAutoLoadItems = !isReportLoading && !!currentReport && currentReport.id === currentReportId
+    && !!currentUser?.id && currentReport.userId === currentUser.id && autoLoadItems.length > 0;
 
   // 전주 차주계획을 자동으로 전주 실적에 불러오기 (수동 클릭 불필요)
   const autoLoadedRef = useRef<Set<string>>(new Set());

@@ -5,9 +5,11 @@
  *
  * 초보자 가이드:
  * 1. 이슈 · 협의는 보고 주차(월~금)에 열려 있거나 그 주에 결정된 건만
- * 2. 보고는 그다음 월요일에 한다: 전주 실적(thisWeek) = 보고 주차 주간 업무보고의 전주 실적, 금주 계획(nextPlan) = 같은 보고의 차주 계획, 없으면 보고일이 든 주(월~금)에 걸친 WBS 말단 작업 (nextPlanSource 로 구분)
+ * 2. 보고는 그다음 월요일에 한다: 전주 실적(thisWeek) = 직전 주 계획에 제출 실적을 연결한 목록, 금주 계획(nextPlan) = 같은 보고의 차주 계획, 없으면 보고일이 든 주(월~금)에 걸친 WBS 말단 작업 (nextPlanSource 로 구분)
  */
 
+import { pairPlans } from "@/lib/weekly-carry";
+import { getResultState, STATE_LABELS } from "@/lib/weekly-result";
 import { nextReportWeek } from "@/lib/report-calendar";
 import { describeDiff } from "./baseline";
 import { c, leaves } from "./util";
@@ -78,10 +80,22 @@ export function buildRecords(input: ReportInput, topOf: TopOf) {
   }));
 
   const prev = input.weeklyItems.filter((w) => w.type === "PREVIOUS_RESULT");
-  const thisWeek = prev.filter((w) => w.linkedWbsId && !w.isAdditional).map((w) => ({
-    key: w.id, code: c(wbsById.get(w.linkedWbsId!)?.code, "thisWeek", w.id), title: c(w.title, "thisWeek", w.id),
-    progress: c(w.progress, "thisWeek", w.id), owner: c(w.ownerName, "thisWeek", w.id),
-  }));
+  const { pairs, extra } = pairPlans(input.previousPlans ?? [], prev.filter(w => !w.isAdditional));
+  const thisWeek = [
+    ...pairs,
+    ...extra.map(result => ({ plan: undefined, result })),
+  ].map(({ plan, result }) => {
+    const key = result?.id ?? plan!.id;
+    const state = result ? getResultState(result) : "UNREPORTED";
+    const wbsId = result?.linkedWbsId ?? plan?.linkedWbsId;
+    const code = plan?.code || (wbsId ? wbsById.get(wbsId)?.code : null);
+    return {
+      key, code: c(code, "thisWeek", key), title: c(plan?.title ?? result?.title, "thisWeek", key),
+      status: c(STATE_LABELS[state], "thisWeek", key),
+      progress: c(state === "UNREPORTED" ? null : state === "COMPLETED" ? 100 : result?.progress, "thisWeek", key),
+      owner: c(result?.ownerName ?? plan?.ownerName, "thisWeek", key),
+    };
+  });
   const unplannedItems = prev.filter((w) => w.isAdditional);
   const unplanned = unplannedItems.map((w) => ({ key: w.id, title: c(w.title, "unplanned", w.id), reason: c(w.remarks ?? "", "unplanned", w.id), effort: c(w.effortDays, "unplanned", w.id) }));
   const unplannedTotal = c(Math.round(unplannedItems.reduce((t, w) => t + (w.effortDays ?? 0), 0) * 10) / 10, "unplanned");

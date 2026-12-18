@@ -108,15 +108,16 @@ function flowTable(f: Flow, title: string, note: string | undefined, head: Row, 
 export function slide3(d: Deck) {
   const { thisWeek, unplanned, unplannedTotal, nextPlan, nextPlanSource } = d.model.slide5;
   const rd = reportDates(d.model.meta.weekRange.value);
+  const showState = thisWeek.some(row => row.status);
   const PER = 12;
   const n = Math.max(1, Math.ceil(Math.max(thisWeek.length, nextPlan.length) / PER));
   for (let p = 0; p < n; p++) {
     const s = newSlide(d, WEEK_TITLE);
     sub(d, s, 40, 66, 590, "전주 실적", rd ? `(${rd.resultRange})` : undefined);
-    const a: PptxGenJS.TableRow[] = [[th("WBS"), th("진행 내용"), th("진척"), th("담당")]];
-    for (const r of thisWeek.slice(p * PER, (p + 1) * PER)) a.push([td(t(r.code)), tdL(t(r.title)), td(t(r.progress, fmtPct)), td(t(r.owner))]);
-    if (!thisWeek.length) a.push([tdL("제출된 주간보고가 없습니다.", { colspan: 4 })]);
-    s.addTable(a, { ...TABLE_OPTS, x: i(40), y: i(98), w: i(590), colW: [60, 390, 60, 80].map(i), rowH: i(22) });
+    const a: PptxGenJS.TableRow[] = [[th("WBS"), th("진행 내용"), ...(showState ? [th("상태")] : []), th("진척률"), th("담당")]];
+    for (const r of thisWeek.slice(p * PER, (p + 1) * PER)) a.push([td(t(r.code)), tdL(t(r.title)), ...(showState ? [td(r.status ? t(r.status) : "-")] : []), td(t(r.progress, fmtPct)), td(t(r.owner))]);
+    if (!thisWeek.length) a.push([tdL("-", { colspan: 4 })]);
+    s.addTable(a, { ...TABLE_OPTS, x: i(40), y: i(98), w: i(590), colW: (showState ? [54, 306, 82, 68, 80] : [60, 382, 68, 80]).map(i), rowH: i(22) });
     if (p === n - 1) {
       const uy = 98 + a.length * 22 + 20;
       sub(d, s, 40, uy, 590, "계획 외 작업", "(WBS 에 없는 요청 작업)");
@@ -126,7 +127,7 @@ export function slide3(d: Deck) {
       else u.push([tdL("없음", { colspan: 3 })]);
       s.addTable(u, { ...TABLE_OPTS, x: i(40), y: i(uy + 32), w: i(590), colW: [260, 270, 60].map(i), rowH: i(22) });
     }
-    sub(d, s, 660, 66, 580, "금주 계획", [rd && `(${rd.planRange})`, nextPlanSource === "wbs" && "(주간 업무보고에 계획이 없어 WBS 일정으로 채움)"].filter(Boolean).join(" ") || undefined);
+    sub(d, s, 660, 66, 580, "금주 계획", [rd && `(${rd.planRange})`, nextPlanSource === "wbs" && "(WBS 일정 기준)"].filter(Boolean).join(" ") || undefined);
     const b: PptxGenJS.TableRow[] = [[th("WBS"), th("계획 내용"), th("종료 예정")]];
     for (const r of nextPlan.slice(p * PER, (p + 1) * PER)) b.push([td(t(r.code)), tdL(t(r.title)), td(t(r.due, fmtMd))]);
     if (!nextPlan.length) b.push([tdL("금주 계획이 없습니다.", { colspan: 3 })]);

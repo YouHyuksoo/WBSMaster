@@ -19,6 +19,11 @@ describe("월~금 보고 기간", () => {
     expect(old.weekEnd.toISOString()).toBe("2026-12-20T14:59:59.999Z");
   });
 
+  it("기존 일요일 오후로 저장된 7·8주차도 해당 주 월요일부터 표시한다", () => {
+    const report = { weekStart: new Date("2026-12-13T06:00:00Z"), weekEnd: new Date("2026-12-20T05:59:59.999Z") };
+    expect(withReportDates(report)).toEqual(reportPeriod(new Date("2026-11-01"), 2026, 8));
+  });
+
   it("금요일 마감 후 다음 월요일이 보고일이며 금주 계획은 금요일까지다", () => {
     expect(reportDates("2026-12-14 ~ 2026-12-18")).toEqual({
       resultRange: "12/14 ~ 12/18", reportDay: "12/21(월)", planRange: "12/21 ~ 12/25",

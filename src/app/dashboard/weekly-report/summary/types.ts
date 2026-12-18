@@ -8,7 +8,7 @@
  * 2. **SummaryTableProps**: 테이블 컴포넌트 props
  */
 
-import { getResultState } from "../constants";
+import { RESULT_STATE_MAP, getResultState } from "../constants";
 
 /** 분류 카테고리 (취합용) */
 export type SummaryCategory =
@@ -23,6 +23,7 @@ export type SummaryCategory =
 /** 취합 항목 상태 */
 export type SummaryItemStatus =
   | "PLANNED"       // 예정 (실시예정)
+  | "ADVANCED" | "POSTPONED" | "UNREPORTED"
   | "IN_PROGRESS"   // 진행중
   | "COMPLETED"     // 완료
   | "DELAYED"       // 지연
@@ -97,6 +98,9 @@ export const SUMMARY_STATUS_CONFIG: Record<SummaryItemStatus, {
     bgColor: "bg-slate-100 dark:bg-slate-800",
     icon: "pending",
   },
+  ADVANCED: { ...RESULT_STATE_MAP.ADVANCED, bgColor: "" },
+  POSTPONED: { ...RESULT_STATE_MAP.POSTPONED, bgColor: "" },
+  UNREPORTED: { ...RESULT_STATE_MAP.UNREPORTED, bgColor: "" },
   IN_PROGRESS: {
     label: "진행중",
     color: "text-blue-600 dark:text-blue-400",
@@ -141,7 +145,8 @@ export function mapWorkCategoryToSummary(category: string): SummaryCategory {
 /** 추진실적의 완료 여부 · 진척률을 상태로 변환 (실적에는 미착수가 없다) */
 export function mapProgressToStatus(
   isCompleted: boolean,
-  progress: number
+  progress: number,
+  resultState?: string | null
 ): SummaryItemStatus {
-  return getResultState({ isCompleted, progress });
+  return getResultState({ isCompleted, progress, resultState });
 }

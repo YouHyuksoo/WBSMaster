@@ -14,6 +14,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { WorkCategory, ReportItemType } from "@prisma/client";
 import { requireAuth, assertProjectAccess } from "@/lib/auth";
+import { resultUpdate } from "@/lib/weekly-result";
+import { previousReportWeek } from "@/lib/report-calendar";
 import { parseEffortDays } from "@/lib/progress-report/effort";
 import { allWbsInProject } from "@/lib/progress-report/http";
 
@@ -146,6 +148,23 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: "이 프로젝트의 WBS 작업이 아닙니다." }, { status: 400 });
     }
 
+    const result = type === "PREVIOUS_RESULT" ? resultUpdate(body) : { isCompleted: isCompleted ?? false, progress: progress ?? 0 };
+    if (!result) return NextResponse.json({ error: "실적 상태와 진행률을 확인하세요." }, { status: 400 });
+    const sourcePlanId = body.sourcePlanId;
+    if (sourcePlanId != null) {
+      const project = await prisma.project.findUnique({ where: { id: report.projectId }, select: { startDate: true } });
+      const previous = project && previousReportWeek(project.startDate, report.year, report.weekNumber);
+      const source = previous && typeof sourcePlanId === "string" && type === "PREVIOUS_RESULT" && !isAdditional
+        ? await prisma.weeklyReportItem.findFirst({
+          where: { id: sourcePlanId, type: "NEXT_PLAN", report: { projectId: report.projectId, userId: report.userId, ...previous } },
+          select: { id: true },
+        }) : null;
+      if (!source)
+        return NextResponse.json({ error: "본인의 직전 주 계획만 이월할 수 있습니다." }, { status: 400 });
+      const existing = await prisma.weeklyReportItem.findUnique({ where: { reportId_sourcePlanId: { reportId, sourcePlanId } } });
+      if (existing) return NextResponse.json(existing);
+    }
+
     // 현재 최대 order 값 조회
     const maxOrderItem = await prisma.weeklyReportItem.findFirst({
       where: { reportId, type: type as ReportItemType },
@@ -163,8 +182,8 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         targetDate: targetDate ? new Date(targetDate) : null,
         remarks: remarks || null,
         isAdditional: isAdditional ?? false,
-        isCompleted: isCompleted ?? false,
-        progress: progress ?? 0,
+        ...result,
+        sourcePlanId,
         linkedTaskId: linkedTaskId || null,
         linkedWbsId: linkedWbsId || null,
         effortDays: parseEffortDays(effortDays) ?? null,

@@ -155,6 +155,7 @@ export async function POST(request: NextRequest) {
           category: item.category,
           title: item.title,
           description: item.description,
+          resultState: item.resultState,
           isCompleted: item.isCompleted,
           progress: item.progress,
         })),

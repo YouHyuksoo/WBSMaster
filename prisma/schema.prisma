@@ -970,6 +970,10 @@ model WeeklyReportItem {
   // 계획에 없던 추가 업무인지 여부
   isAdditional Boolean @default(false)
 
+  // 이전 계획을 이월한 실적과 상태. 이전 보고서가 바뀌어도 계획 식별자는 유지한다.
+  sourcePlanId String?
+  resultState  String?
+
   // 완료 여부 (전주 실적용)
   isCompleted Boolean @default(false)
 
@@ -995,6 +999,7 @@ model WeeklyReportItem {
   reportId String
   report   WeeklyReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
 
+  @@unique([reportId, sourcePlanId])
   @@index([reportId])
   @@index([type])
   @@index([linkedTaskId])

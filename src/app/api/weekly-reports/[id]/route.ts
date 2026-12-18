@@ -12,7 +12,8 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { withReportDates } from "@/lib/report-calendar";
+import { pairPlans } from "@/lib/weekly-carry";
+import { previousReportWeek, withReportDates } from "@/lib/report-calendar";
 import { prisma } from "@/lib/prisma";
 import { ReportStatus } from "@prisma/client";
 import { requireAuth, assertProjectAccess } from "@/lib/auth";
@@ -46,6 +47,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
         },
         project: {
           select: {
+            startDate: true,
             id: true,
             name: true,
           },
@@ -84,6 +86,17 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     const denied = await assertProjectAccess(report.projectId, user!);
     if (denied) return denied;
 
+    // 이미 제출한 문서는 수정하지 않고 빠진 계획을 읽기 전용으로 표시한다.
+    const previous = previousReportWeek(report.project.startDate, report.year, report.weekNumber);
+    if (report.status === "SUBMITTED" && previous) {
+      const plans = await prisma.weeklyReportItem.findMany({
+        where: { type: "NEXT_PLAN", report: { ...previous, projectId: report.projectId, userId: report.userId, status: "SUBMITTED" } },
+        orderBy: { order: "asc" },
+      });
+      const { pairs } = pairPlans(plans, report.items.filter(i => i.type === "PREVIOUS_RESULT" && !i.isAdditional));
+      const unreportedPlans = pairs.filter(p => !p.result).map(p => p.plan);
+      return NextResponse.json({ ...withReportDates(report), unreportedPlans });
+    }
     return NextResponse.json(withReportDates(report));
   } catch (error) {
     console.error("주간보고 상세 조회 실패:", error);

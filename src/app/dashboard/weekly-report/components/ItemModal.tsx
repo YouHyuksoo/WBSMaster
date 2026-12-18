@@ -8,7 +8,7 @@
  * 1. **카테고리 선택**: 업무 구분 드롭다운
  * 2. **업무 내용**: 제목과 상세 설명 입력
  * 3. **목표일**: 날짜 선택
- * 4. **상태/진행률**: 전주 실적인 경우에만 표시. 상태는 진행중 · 완료 둘뿐이고, 완료 = 진행률 100% 로 함께 움직인다
+ * 4. **상태/진행률**: 전주 실적인 경우에만 표시. 여섯 상태를 고르고, 완료 = 진행률 100% 로 함께 움직인다
  * 5. **추가 업무 체크**: 계획에 없던 추가 업무 표시. 체크하면 공수(일) 칸이 보인다
  * 6. **WBS 작업 연결**: wbsPick 이 있으면 내 이번 주 WBS 를 골라 내용 · 진행률을 채운다 (WbsQuickPick)
  */
@@ -18,7 +18,7 @@
 import React, { useState, useEffect } from "react";
 import { Modal, Button } from "@/components/ui";
 import { WeeklyReportItem, WorkCategory } from "@/lib/api";
-import { WORK_CATEGORIES, formatDate, getResultState, RESULT_STATE_MAP, type ResultState } from "../constants";
+import { WORK_CATEGORIES, formatDate, getResultState, RESULT_STATE_MAP, RESULT_STATES } from "../constants";
 import { ItemFormData } from "../types";
 import { WbsQuickPick, type WbsPickContext } from "./WbsQuickPick";
 
@@ -66,6 +66,7 @@ export function ItemModal({ isOpen, item, onClose, onSave, wbsPick }: ItemModalP
         targetDate: item.targetDate ? formatDate(item.targetDate) : "",
         remarks: item.remarks || "",
         isAdditional: item.isAdditional || false,
+        resultState: item.resultState,
         isCompleted: item.isCompleted || false,
         progress: item.progress ?? 0,
         linkedWbsId: item.linkedWbsId ?? null,
@@ -89,7 +90,8 @@ export function ItemModal({ isOpen, item, onClose, onSave, wbsPick }: ItemModalP
         targetDate: formData.targetDate || undefined,
         remarks: formData.remarks || undefined,
         isAdditional: formData.isAdditional,
-        isCompleted: formData.isCompleted,
+        resultState: item?.type === "PREVIOUS_RESULT" ? getResultState(formData) : null,
+        isCompleted: getResultState(formData) === "COMPLETED",
         progress: formData.progress,
         linkedWbsId: formData.linkedWbsId,
         effortDays: formData.isAdditional && formData.effortDays !== "" ? Number(formData.effortDays) : null,
@@ -118,7 +120,7 @@ export function ItemModal({ isOpen, item, onClose, onSave, wbsPick }: ItemModalP
             value={formData.linkedWbsId}
             onPick={(w) =>
               setFormData(w
-                ? { ...formData, linkedWbsId: w.id, title: formData.title || w.name, progress: isPreviousType ? Math.max(formData.progress, w.progress) : formData.progress, isAdditional: false }
+                ? { ...formData, linkedWbsId: w.id, resultState: formData.resultState === "UNREPORTED" && w.progress > 0 ? "IN_PROGRESS" : formData.resultState, title: formData.title || w.name, progress: isPreviousType ? Math.max(formData.progress, w.progress) : formData.progress, isAdditional: false }
                 : { ...formData, linkedWbsId: null })
             }
           />
@@ -191,11 +193,15 @@ export function ItemModal({ isOpen, item, onClose, onSave, wbsPick }: ItemModalP
         {/* 전주 실적인 경우에만 진행률/완료 표시 */}
         {isPreviousType && (
           <>
-            {/* 상태: 진행중 · 완료 */}
+            {/* 미보고는 담당자가 직접 확인하기 전까지 유지한다. */}
             <fieldset>
               <legend className="block text-sm font-medium text-foreground mb-1">상태</legend>
-              <div className="flex gap-2">
-                {(Object.keys(RESULT_STATE_MAP) as ResultState[]).map((state) => (
+              <p className="mb-2 text-xs text-muted-foreground">
+                {getResultState(formData) === "UNREPORTED" && "확인 필요 · "}
+                계속 작업 중이면 진행중, 이번 주에 진척률이 올랐으면 진척을 선택하세요.
+              </p>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {RESULT_STATES.map((state) => (
                   <label
                     key={state}
                     className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-sm cursor-pointer focus-within:ring-2 focus-within:ring-primary ${
@@ -210,8 +216,9 @@ export function ItemModal({ isOpen, item, onClose, onSave, wbsPick }: ItemModalP
                       onChange={() =>
                         setFormData({
                           ...formData,
+                          resultState: state,
                           isCompleted: state === "COMPLETED",
-                          progress: state === "COMPLETED" ? 100 : Math.min(formData.progress, 90),
+                          progress: state === "COMPLETED" ? 100 : formData.progress === 100 ? 0 : formData.progress,
                         })
                       }
                     />
@@ -235,7 +242,10 @@ export function ItemModal({ isOpen, item, onClose, onSave, wbsPick }: ItemModalP
                 value={formData.progress}
                 onChange={(e) => {
                   const progress = parseInt(e.target.value);
-                  setFormData({ ...formData, progress, isCompleted: progress >= 100 });
+                  const state = getResultState(formData);
+                  const resultState = progress === 100 ? "COMPLETED"
+                    : state === "UNREPORTED" || state === "COMPLETED" ? (progress ? "ADVANCED" : "IN_PROGRESS") : formData.resultState;
+                  setFormData({ ...formData, progress, resultState, isCompleted: progress >= 100 });
                 }}
                 className="w-full"
               />
@@ -246,6 +256,7 @@ export function ItemModal({ isOpen, item, onClose, onSave, wbsPick }: ItemModalP
               <input
                 type="checkbox"
                 id="isAdditional"
+                disabled={!!item?.sourcePlanId}
                 checked={formData.isAdditional}
                 onChange={(e) =>
                   setFormData({ ...formData, isAdditional: e.target.checked })

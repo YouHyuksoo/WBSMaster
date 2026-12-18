@@ -7,7 +7,7 @@
  * 초보자 가이드:
  * 1. **카테고리 표시**: 업무 구분을 컬러 태그로 표시
  * 2. **추가 업무 태그**: 계획에 없던 추가 업무 표시
- * 3. **상태 칩**: 전주 실적은 진행중(진행률) · 완료로 표시하고, 누르면 진행중 ↔ 완료를 바꾼다 (미착수 없음)
+ * 3. **상태 칩**: 전주 실적은 상태와 진척률을 표시하고, 누르면 진행중 ↔ 완료를 바꾼다 (미착수 없음)
  * 4. **편집/삭제**: 클릭으로 편집, 휴지통 아이콘으로 삭제
  */
 
@@ -108,10 +108,11 @@ export function ReportItemRow({
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  onToggleComplete(state !== "COMPLETED");
+                  if (state === "UNREPORTED") onEdit();
+                  else onToggleComplete(state !== "COMPLETED");
                 }}
                 className={`${stateChip} hover:opacity-80 transition-opacity`}
-                title={state === "COMPLETED" ? "진행중으로 바꾸기" : "완료로 바꾸기"}
+                title={state === "UNREPORTED" ? "실적 상태 선택" : state === "COMPLETED" ? "진행중으로 바꾸기" : "완료로 바꾸기"}
               >
                 {stateContent}
               </button>
